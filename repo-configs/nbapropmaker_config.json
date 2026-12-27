@@ -1,0 +1,35 @@
+{
+  "source_repo": "https://github.com/hacksumn/NBA-Prop-Maker",
+  "bias_advanced": {
+    "pts": -0.0515,
+    "trb": 0.0197,
+    "ast": -0.0082,
+    "pra": 0.4161,
+    "pr": 0.3674,
+    "pa": 0.403,
+    "stl": -0.0034,
+    "blk": 0.0104,
+    "tov": -0.0025
+  },
+  "blowout_tiers": [
+    { "name": "FULL", "max_abs_margin": 15, "weight": 1.00 },
+    { "name": "PARTIAL", "max_abs_margin": 24, "weight": 0.75 },
+    { "name": "HEAVY", "max_abs_margin": 34, "weight": 0.50 },
+    { "name": "EXCLUDE", "max_abs_margin": 999, "weight": 0.00 }
+  ],
+  "luck_regression": {
+    "league_avg_3pt": 0.362,
+    "league_avg_ft": 0.778,
+    "k_3pt": 300,
+    "k_ft": 50,
+    "k_efg": 250
+  },
+  "prop_ou_accuracy_snapshot": {
+    "PTS": 0.714,
+    "TRB": 0.644,
+    "AST": 0.606,
+    "TOV": 0.560,
+    "STL": 0.534,
+    "BLK": 0.330
+  }
+}

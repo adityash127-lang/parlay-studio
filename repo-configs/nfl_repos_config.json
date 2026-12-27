@@ -1,0 +1,45 @@
+{
+  "nfl_repos": [
+    {
+      "name": "tylerippolito1104/nfl-prop-model",
+      "url": "https://github.com/tylerippolito1104/nfl-prop-model",
+      "source_file": "scripts/run_model.R",
+      "formulas": {
+        "usage_index": "0.60 * l3_usage + 0.40 * season_usage",
+        "team_total": "(game_total / 2) + (-spread_team / 2)",
+        "over_prob": "implied + w_usage*(usage_idx - mean) + w_opp*(opp_allow - mean) + w_total*(team_total - mean)",
+        "kelly_mult": 0.25,
+        "unit_cap": 2.0,
+        "round_step": 0.5
+      },
+      "prop_cfg": {
+        "pass_yds": { "w_usage": 0.0012, "w_opp": -0.0008, "w_total": 0.0010, "ev_bet": 0.020, "edge_bet": 0.020, "ev_small": 0.010, "usage_min_small": 28, "usage_min_bet": 30, "team_total_min": 18 },
+        "rush_yds": { "w_usage": 0.0018, "w_opp": -0.0012, "w_total": 0.0006, "ev_bet": 0.025, "edge_bet": 0.025, "ev_small": 0.012, "usage_min_small": 10, "usage_min_bet": 12, "team_total_min": 18 },
+        "rec_yds":  { "w_usage": 0.0015, "w_opp": -0.0010, "w_total": 0.0009, "ev_bet": 0.020, "edge_bet": 0.020, "ev_small": 0.010, "usage_min_small": 6,  "usage_min_bet": 7,  "team_total_min": 18 }
+      }
+    },
+    {
+      "name": "rohansn2/gridiron-alpha",
+      "url": "https://github.com/rohansn2/gridiron-alpha",
+      "source_file": "app.py",
+      "defaults": {
+        "edge_threshold_pct": 8,
+        "kelly_fraction": 0.25,
+        "vig_pct": 4,
+        "n_recent_games": 5,
+        "opp_adj": 0.30
+      }
+    },
+    {
+      "name": "alexmueller07/nfl-betting-prediction",
+      "url": "https://github.com/alexmueller07/nfl-betting-prediction",
+      "temporal_holdout_2021_2024": {
+        "games": 1139,
+        "ml_accuracy": 0.661,
+        "vegas_favorite_accuracy": 0.670,
+        "ats_win_rate": 0.494,
+        "ats_roi": -0.0578
+      }
+    }
+  ]
+}

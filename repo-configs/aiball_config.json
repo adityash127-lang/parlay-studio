@@ -1,0 +1,27 @@
+{
+  "source_repo": "https://github.com/snandyala13/AIBall",
+  "source_file": "paper_log_sigma.json",
+  "fitted_on": ["2023-24", "2024-25", "2025-26"],
+  "form": "ln(sigma) = a + b * ln(line)",
+  "params": {
+    "assists": [0.11948960896092169, 0.4879868597126877],
+    "points": [0.9936780140620275, 0.3210063571440042],
+    "pts_rebs_asts": [1.278339077837407, 0.25450534421569926],
+    "rebounds": [0.1038656296990395, 0.5201809992817789],
+    "threes": [0.13230967769767107, 0.454054109248998]
+  },
+  "under_bias_122k": {
+    "overall_under_pct": 52.01,
+    "threes": 53.18,
+    "rebounds": 52.10,
+    "points": 51.72,
+    "assists": 51.18,
+    "high_line_gt_20": 52.93,
+    "low_line_lt_10": 51.99,
+    "med_line_10_20": 51.17
+  },
+  "recency_weights": { "L5": 0.45, "L10": 0.35, "Season": 0.20 },
+  "injury_decay_games": { "full_boost_max": 3, "zero_boost_min": 21 },
+  "b2b_penalty": -0.08,
+  "blowout_min_penalty": -0.15
+}

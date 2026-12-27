@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Parlay Studio — Offline Multi-Repo Engine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #0b1120;
+      --content: #0f172a;
+      --card: #131c31;
+      --border: #263554;
+      --card-border: #263554;
+      --foreground: #eef2ff;
+      --muted-foreground: #94a3b8;
+      --primary: #38bdf8;
+      --primary-foreground: #061322;
+      --link: #38bdf8;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --error: #f87171;
+      --chart-1: #38bdf8;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        color-scheme: light;
+        --background: #f8fafc;
+        --content: #f1f5f9;
+        --card: #ffffff;
+        --border: #cbd5e1;
+        --card-border: #cbd5e1;
+        --foreground: #0f172a;
+        --muted-foreground: #475569;
+        --primary: #0284c7;
+        --primary-foreground: #ffffff;
+        --link: #0284c7;
+        --success: #059669;
+        --warning: #d97706;
+        --error: #dc2626;
+        --chart-1: #0284c7;
+      }
+    }
+    body { font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--background); color: var(--foreground); }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="max-w-6xl mx-auto px-3 sm:px-5 py-4 sm:py-6 space-y-4">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Parlay Studio</h1>
+          <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-[var(--card)] border border-[var(--border)] text-[var(--success)]">9 Repos Baked In (6 NBA + 3 NFL) &middot; 0 Usage</span>
+        </div>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">
+          Offline NBA &amp; NFL SGP engine built from verified GitHub math. Add any game/player locally, edit FanDuel odds, and generate slips without re-downloading repos or spending usage.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="jumpLiveBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">Sync Live FanDuel</button>
+        <button id="exportJsonBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">Export Slate JSON</button>
+        <label class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">
+          Import JSON
+          <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
+        </label>
+        <button id="clearStorageBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--error)] hover:text-[var(--error)] cursor-pointer">Reset Presets</button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1 border-b border-[var(--border)]" id="tabBar">
+      <button data-tab="builder" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-b-0 border-[var(--border)] bg-[var(--card)] text-[var(--primary)] cursor-pointer">Parlay Builder</button>
+      <button data-tab="slate" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Slate &amp; Players (<span id="slateCountTab">0</span>)</button>
+      <button data-tab="inspector" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Repo Inspector</button>
+      <button data-tab="repos" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Installed Repos (9)</button>
+      <button data-tab="oddsapi" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-transparent text-[var(--success)] hover:text-[var(--foreground)] cursor-pointer">● Live FanDuel Sync</button>
+    </nav>
+
+    <!-- Quick Preset Loader Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl px-3.5 py-2.5">
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <span class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">Active Slate:</span>
+        <select id="presetSelect" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] min-w-0 max-w-full">
+          <option value="sf_kc_2026_12_27">NFL: SF @ KC (Dec 27, 2026 · 4:25 PM ET)</option>
+          <option value="jax_dal_snf_2026_12_27">NFL SNF: JAX @ DAL (Dec 27, 2026 · 8:20 PM ET)</option>
+          <option value="mem_lac_2026_12_26">NBA: MEM @ LAC (Dec 26, 2026)</option>
+          <option value="xmas_nba_2026_12_25">NBA: OKC @ MIN + DEN @ GSW (Dec 25, 2026)</option>
+          <option value="lar_sea_nfl_2026_12_25">NFL: LAR @ SEA (Dec 25, 2026)</option>
+          <option value="sas_nyk_2026_12_25">NBA: SAS @ NYK (Dec 25, 2026)</option>
+          <option value="custom">Custom Saved Slate (localStorage)</option>
+        </select>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--muted-foreground)]">
+        <span id="slateMeta">—</span>
+      </div>
+    </div>
+
+    <!-- TAB 1: PARLAY BUILDER -->
+    <section id="tab-builder" class="tab-panel space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div>
+            <label class="block text-xs text-[var(--muted-foreground)] font-semibold mb-1" for="wager">Wager ($)</label>
+            <input id="wager" type="number" min="1" step="1" value="10" class="w-full px-2.5 py-1.5 rounded-lg text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          </div>
+          <div>
+            <label class="block text-xs text-[var(--muted-foreground)] font-semibold mb-1" for="bankroll">Bankroll ($)</label>
+            <input id="bankroll" type="number" min="10" step="10" value="100" class="w-full px-2.5 py-1.5 rounded-lg text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          </div>
+          <div>
+            <label class="block text-xs text-[var(--muted-foreground)] font-semibold mb-1" for="legCount">Legs</label>
+            <select id="legCount" class="w-full px-2.5 py-1.5 rounded-lg text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="2">2 Legs</option>
+              <option value="3" selected>3 Legs</option>
+              <option value="4">4 Legs</option>
+              <option value="5">5 Legs</option>
+              <option value="6">6 Legs</option>
+              <option value="8">8 Legs</option>
+              <option value="10">10 Legs</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-[var(--muted-foreground)] font-semibold mb-1" for="payoutPreset">Target Multiplier</label>
+            <select id="payoutPreset" class="w-full px-2.5 py-1.5 rounded-lg text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="1.8-2.3" selected>~2× (−125 to +130)</option>
+              <option value="2.7-4.2">~3× (+170 to +320)</option>
+              <option value="4.0-8.0">Balanced (+300 to +700)</option>
+              <option value="8.0-20.0">High Upside (+700 to +1900)</option>
+              <option value="1.2-50.0">Any Odds</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-[var(--muted-foreground)] font-semibold mb-1" for="directionFilter">Direction</label>
+            <select id="directionFilter" class="w-full px-2.5 py-1.5 rounded-lg text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="ALL">All (Overs + Unders)</option>
+              <option value="OVER" selected>Positive OVERs Only</option>
+              <option value="UNDER">Unders Only (Skew)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-[var(--muted-foreground)] font-semibold mb-1" for="strategy">Ranking Strategy</label>
+            <select id="strategy" class="w-full px-2.5 py-1.5 rounded-lg text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="safe" selected>Highest Hit Prob (Safe)</option>
+              <option value="ev">Best Model EV%</option>
+              <option value="balanced">Balanced (Prob + EV)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-[var(--border)] items-center">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-[var(--muted-foreground)] font-semibold">Tail Damping Factor</span>
+              <span id="dampLabel" class="font-mono text-[var(--primary)]">0.70×</span>
+            </div>
+            <input id="dampSlider" type="range" min="0.50" max="1.00" step="0.05" value="0.70" class="w-full accent-[var(--primary)]" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-[var(--muted-foreground)] font-semibold">Same-Game Corr. Haircut</span>
+              <span id="corrLabel" class="font-mono text-[var(--primary)]">0.88×</span>
+            </div>
+            <input id="corrSlider" type="range" min="0.65" max="1.00" step="0.02" value="0.88" class="w-full accent-[var(--primary)]" />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-col gap-1">
+              <label class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] cursor-pointer">
+                <input id="exclRisky" type="checkbox" checked class="accent-[var(--primary)] w-4 h-4" />
+                Skip OUT / GTD / Min-Cap
+              </label>
+              <label class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] cursor-pointer">
+                <input id="liveOnlyFilter" type="checkbox" class="accent-[var(--primary)] w-4 h-4" />
+                Live FanDuel legs only
+              </label>
+            </div>
+            <button id="generateBtn" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">Generate Slips</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Summary -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="kpiGrid">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+          <div class="text-xs uppercase font-semibold text-[var(--muted-foreground)]">Eligible Legs</div>
+          <div id="kpiEligible" class="text-2xl font-bold mt-1">—</div>
+          <div id="kpiFilteredOut" class="text-xs text-[var(--muted-foreground)] mt-0.5">—</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+          <div class="text-xs uppercase font-semibold text-[var(--muted-foreground)]">Matching Slips</div>
+          <div id="kpiSlips" class="text-2xl font-bold mt-1">—</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Conflict &amp; dup checked</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+          <div class="text-xs uppercase font-semibold text-[var(--muted-foreground)]">#1 Damped Hit Prob</div>
+          <div id="kpiTopProb" class="text-2xl font-bold mt-1">—</div>
+          <div id="kpiTopProbSub" class="text-xs text-[var(--muted-foreground)] mt-0.5">—</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+          <div class="text-xs uppercase font-semibold text-[var(--muted-foreground)]">#1 Payout / Q-Kelly</div>
+          <div id="kpiTopPay" class="text-2xl font-bold mt-1">—</div>
+          <div id="kpiTopEV" class="text-xs text-[var(--muted-foreground)] mt-0.5">—</div>
+        </div>
+      </div>
+
+      <!-- Slip Results + Probability Curve -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 space-y-3" id="slipsContainer"></div>
+        <div class="space-y-3">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+            <h2 class="text-sm font-bold mb-2">Compound Probability Curve</h2>
+            <svg id="curveSvg" viewBox="0 0 380 220" class="w-full h-auto block"></svg>
+            <p class="text-xs text-[var(--muted-foreground)] mt-2">
+              Based on the #1 slip's average leg probability. Echoes <strong>NBA-Prop-Maker</strong> (54.1% single vs. 26.1% slip) and <strong>AIBall</strong>'s 2-leg cap for high confidence.
+            </p>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+            <h2 class="text-sm font-bold">Under-Bias Quick Guide</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">From <strong>AIBall</strong>'s 122,224-leg study (right-skewed medians):</p>
+            <div class="space-y-1.5 text-xs">
+              <div class="flex justify-between"><span>Assists (least skew)</span><span class="font-mono text-[var(--success)]">51.18% U</span></div>
+              <div class="flex justify-between"><span>Points (overall)</span><span class="font-mono">51.72% U</span></div>
+              <div class="flex justify-between"><span>Rebounds</span><span class="font-mono">52.10% U</span></div>
+              <div class="flex justify-between"><span>High Lines (&gt; 20)</span><span class="font-mono text-[var(--warning)]">52.93% U</span></div>
+              <div class="flex justify-between"><span>Threes (most skew)</span><span class="font-mono text-[var(--error)]">53.18% U</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SLATE & CUSTOM PLAYER EDITOR -->
+    <section id="tab-slate" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm sm:text-base font-bold">Add a New Player / Prop Leg (Saved Locally Forever)</h2>
+          <span class="text-xs text-[var(--muted-foreground)]">Zero AI usage &middot; Auto-runs all 7 repo checks</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <input id="fPlayer" placeholder="Player (e.g. Nikola Jokić)" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          <input id="fGame" placeholder="Game (e.g. DEN @ LAL)" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          <select id="fProp" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+            <option value="rebounds">NBA Rebounds</option>
+            <option value="assists">NBA Assists</option>
+            <option value="points">NBA Points</option>
+            <option value="threes">NBA Threes</option>
+            <option value="pts_rebs_asts">NBA PRA</option>
+            <option value="nfl_rush">NFL Rush Yds</option>
+            <option value="nfl_pass">NFL Pass Yds</option>
+            <option value="nfl_rec">NFL Rec Yds</option>
+            <option value="nfl_rec_cnt">NFL Receptions</option>
+            <option value="nfl_td">NFL Anytime TD</option>
+            <option value="team_ml">Team Moneyline</option>
+          </select>
+          <select id="fDir" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+            <option value="OVER">OVER / Milestone+</option>
+            <option value="UNDER">UNDER</option>
+          </select>
+          <input id="fLine" type="number" step="0.5" placeholder="Line (e.g. 5 or 73.5)" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          <input id="fOdds" type="number" step="5" placeholder="FanDuel Odds (e.g. -420)" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          <input id="fSeason" type="number" step="0.1" placeholder="Season Avg (optional)" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          <select id="fStatus" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+            <option value="ACTIVE">ACTIVE</option>
+            <option value="GTD">GTD (Questionable)</option>
+            <option value="MIN-CAP">MIN-CAP (Restricted)</option>
+            <option value="OUT">OUT (Ruled Out)</option>
+          </select>
+          <input id="fLogs" placeholder="Recent logs (e.g. 79,70 or 10,8,8,11)" class="col-span-2 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          <input id="fMargins" placeholder="Margins abs (NBA) or L3 usage,season usage,total,spread (NFL)" class="col-span-2 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <input id="fNote" placeholder="Injury / matchup note (optional)" class="flex-1 min-w-[200px] px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          <button id="addLegBtn" class="px-4 py-2 rounded-lg text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">+ Add Leg to Active Slate</button>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm sm:text-base font-bold">Active Slate Table (Edit Odds Inline)</h2>
+          <span class="text-xs text-[var(--muted-foreground)]">Changes immediately re-score Builder &amp; Inspector</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse min-w-[700px]">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase">
+                <th class="py-2 pr-2">Use</th>
+                <th class="py-2 pr-2">Selection</th>
+                <th class="py-2 pr-2">Game</th>
+                <th class="py-2 pr-2">Odds</th>
+                <th class="py-2 pr-2">Clean Avg</th>
+                <th class="py-2 pr-2">Clean Hits</th>
+                <th class="py-2 pr-2">Fit σ</th>
+                <th class="py-2 pr-2">Blend P</th>
+                <th class="py-2 pr-2">Edge</th>
+                <th class="py-2 pr-2">Status</th>
+                <th class="py-2">Del</th>
+              </tr>
+            </thead>
+            <tbody id="slateTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: REPO INSPECTOR -->
+    <section id="tab-inspector" class="tab-panel hidden space-y-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="font-semibold">Color key for game-log bars (<strong>NBA-Prop-Maker</strong> Layer 5 blowout tiers):</span>
+        <div class="flex flex-wrap gap-3 text-[var(--muted-foreground)]">
+          <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-[var(--success)]"></span>Hit</span>
+          <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-[var(--warning)]"></span>Exact Cliff</span>
+          <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-[var(--error)]"></span>Miss</span>
+          <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-[var(--muted-foreground)] opacity-45"></span>Excluded (≥35 margin)</span>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="inspectorGrid"></div>
+    </section>
+
+    <!-- TAB 4: INSTALLED REPOS -->
+    <section id="tab-repos" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 text-xs sm:text-sm space-y-1.5">
+        <div class="font-bold">How "Zero-Usage Repo Installation" Works</div>
+        <p class="text-[var(--muted-foreground)]">
+          Every mathematical formula, fitted parameter, bias shift, blowout weight, NFL usage gate, and Bayesian risk rule extracted from these <strong>9 GitHub repositories (6 NBA + 3 NFL)</strong> via <code>gh</code> is compiled directly into this HTML app's offline JavaScript engine. Opening this artifact or saving slates uses <strong>zero Antigravity usage</strong> and requires no Python, R, Node, or downloads.
+        </p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="reposGrid"></div>
+    </section>
+
+    <!-- TAB 5: LIVE FANDUEL SYNC -->
+    <section id="tab-oddsapi" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4 text-xs sm:text-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">Live FanDuel-Only Odds Sync (Official JSON API)</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+              Filters strictly to <code>bookmakers=fanduel</code> via <strong>The Odds API</strong> (CORS-enabled, free tier 500 calls/mo). Replaces your slate with <strong>ONLY lines actually open on FanDuel right now</strong> — zero missing/made-up alt lines.
+            </p>
+          </div>
+          <span id="quotaBadge" class="px-2.5 py-1 rounded-full text-xs font-mono bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">Quota: —</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+          <div class="sm:col-span-2">
+            <label class="block text-xs text-[var(--muted-foreground)] font-semibold mb-1" for="oddsApiKey">The Odds API Key (Saved Locally Only)</label>
+            <input id="oddsApiKey" type="password" placeholder="Paste free key from the-odds-api.com" class="w-full px-2.5 py-2 rounded-lg text-xs sm:text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          </div>
+          <div>
+            <label class="block text-xs text-[var(--muted-foreground)] font-semibold mb-1" for="liveSport">Sport</label>
+            <select id="liveSport" class="w-full px-2.5 py-2 rounded-lg text-xs sm:text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="americanfootball_nfl" selected>NFL</option>
+              <option value="basketball_nba">NBA</option>
+            </select>
+          </div>
+          <button id="loadEventsBtn" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">1. Load Live Games</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end pt-3 border-t border-[var(--border)]">
+          <div class="sm:col-span-2">
+            <label class="block text-xs text-[var(--muted-foreground)] font-semibold mb-1" for="liveEventSelect">Select Upcoming / Live FanDuel Game</label>
+            <select id="liveEventSelect" class="w-full px-2.5 py-2 rounded-lg text-xs sm:text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="">Load games first…</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-[var(--muted-foreground)] font-semibold mb-1" for="autoRefreshSel">Auto-Refresh</label>
+            <select id="autoRefreshSel" class="w-full px-2.5 py-2 rounded-lg text-xs sm:text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="0" selected>Manual only</option>
+              <option value="60000">Every 60s</option>
+              <option value="120000">Every 2 min</option>
+            </select>
+          </div>
+          <button id="fetchLiveBtn" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">2. Sync FanDuel Props</button>
+        </div>
+
+        <div class="flex flex-wrap gap-4 text-xs text-[var(--muted-foreground)]">
+          <label class="flex items-center gap-1.5 cursor-pointer"><input id="mkGameLines" type="checkbox" checked class="accent-[var(--primary)]" />Game Lines (ML / Spread / Total)</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input id="mkProps" type="checkbox" checked class="accent-[var(--primary)]" />Player Props (exact FanDuel lines only)</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input id="replaceOnSync" type="checkbox" checked class="accent-[var(--primary)]" />Replace active slate with live-only legs</label>
+        </div>
+
+        <div id="liveFetchStatus" class="text-xs text-[var(--muted-foreground)]">Note: Ready for live FanDuel-only sync! Paste your free API key from the-odds-api.com above and click 1. Load Live Games.</div>
+        <pre id="liveFetchOut" class="hidden max-h-48 overflow-auto p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono"></pre>
+      </div>
+
+      <!-- Zero-API Fallback Paste Parser -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs sm:text-sm">
+        <h3 class="font-bold">Zero-API Fallback: Paste Live Legs Straight From FanDuel</h3>
+        <p class="text-xs text-[var(--muted-foreground)]">One line per leg, e.g. <code>Patrick Mahomes Over 248.5 Pass Yards -114</code> or <code>George Kittle Anytime TD +125</code> or <code>Brock Purdy Over 1.5 Pass TDs -155</code>. Replaces or adds legs tagged <strong>FD LIVE</strong>.</p>
+        <textarea id="pasteLinesBox" rows="4" placeholder="Christian McCaffrey Over 2.5 Receptions -350&#10;George Kittle Anytime TD +125&#10;Brock Purdy Over 1.5 Pass TDs -155" class="w-full p-2.5 rounded-lg text-xs font-mono bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></textarea>
+        <div class="flex flex-wrap gap-2 items-center justify-between">
+          <input id="pasteGameName" placeholder="Game label (e.g. SF @ KC)" class="px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          <div class="flex gap-2">
+            <button id="parseReplaceBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Replace Slate w/ Pasted</button>
+            <button id="parseAppendBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">Append to Slate</button>
+          </div>
+        </div>
+        <div id="pasteStatus" class="text-xs text-[var(--muted-foreground)]"></div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2 text-xs text-[var(--muted-foreground)]">
+        <div class="font-bold text-[var(--foreground)]">Why Not Scrape FanDuel Directly? &amp; Responsible Betting</div>
+        <p>FanDuel has no public developer API for automated odds scraping or bet placement, and direct scraping/automation breaks their Terms of Service. Using <strong>The Odds API</strong> (<code>bookmakers=fanduel</code>) pulls legitimate, exact live FanDuel lines cleanly. Never hardcode your API key in a public GitHub Pages site — keep it entered in your browser only. No model guarantees a win; size wagers conservatively.</p>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // INSTALLED REPO CONSTANTS (Extracted verbatim from GitHub via gh CLI)
+    // =========================================================================
+    const AIBALL_LOG_SIGMA = {
+      assists:       [0.11948960896092169, 0.4879868597126877],
+      points:        [0.9936780140620275,  0.3210063571440042],
+      pts_rebs_asts: [1.278339077837407,   0.25450534421569926],
+      rebounds:      [0.1038656296990395,  0.5201809992817789],
+      threes:        [0.13230967769767107, 0.454054109248998]
+    };
+    const AIBALL_UNDER_BIAS = {
+      assists: 51.18, points: 51.72, rebounds: 52.10, threes: 53.18, pts_rebs_asts: 52.01,
+      nfl_rush: 50.0, nfl_pass: 50.0, nfl_rec: 50.0, nfl_rec_cnt: 50.0, nfl_td: 50.0, team_ml: 50.0,
+      team_spread: 50.0, game_total: 50.0
+    };
+    const PROP_MAKER_BIAS = {
+      points: -0.0515, rebounds: 0.0197, assists: -0.0082, pts_rebs_asts: 0.4161,
+      threes: 0.0, nfl_rush: 0.0, nfl_pass: 0.0, nfl_rec: 0.0, nfl_rec_cnt: 0.0, nfl_td: 0.0, team_ml: 0.0,
+      team_spread: 0.0, game_total: 0.0
+    };
+    // Exact constants from tylerippolito1104/nfl-prop-model (scripts/run_model.R)
+    const NFL_PROP_CFG = {
+      nfl_pass: { usageMinSmall: 28, usageMinBet: 30, teamTotalMin: 18, wUsage: 0.0012, wOpp: -0.0008, wTotal: 0.0010, evBet: 0.020, edgeBet: 0.020, evSmall: 0.010, unit: "att" },
+      nfl_rush: { usageMinSmall: 10, usageMinBet: 12, teamTotalMin: 18, wUsage: 0.0018, wOpp: -0.0012, wTotal: 0.0006, evBet: 0.025, edgeBet: 0.025, evSmall: 0.012, unit: "car" },
+      nfl_rec:  { usageMinSmall: 6,  usageMinBet: 7,  teamTotalMin: 18, wUsage: 0.0015, wOpp: -0.0010, wTotal: 0.0009, evBet: 0.020, edgeBet: 0.020, evSmall: 0.010, unit: "tgt" },
+      nfl_rec_cnt: { usageMinSmall: 5, usageMinBet: 7, teamTotalMin: 18, wUsage: 0.0015, wOpp: -0.0010, wTotal: 0.0009, evBet: 0.020, edgeBet: 0.020, evSmall: 0.010, unit: "tgt" }
+    };
+    const REPO_CATALOG = [
+      {
+        name: "tylerippolito1104/nfl-prop-model",
+        url: "https://github.com/tylerippolito1104/nfl-prop-model",
+        badge: "NFL · OVER engine",
+        modules: "scripts/run_model.R • Usage Index • Team Total • Quarter-Kelly",
+        details: "Computes Usage Index = 0.60×L3 + 0.40×Season and Implied Team Total = total/2 + (−spread/2). Enforces minimum opportunity gates (30 pass att, 12 carries, 7 targets, team total ≥ 18) and flags BET / SMALL BET / PASS."
+      },
+      {
+        name: "rohansn2/gridiron-alpha",
+        url: "https://github.com/rohansn2/gridiron-alpha",
+        badge: "NFL · Bayesian +EV",
+        modules: "app.py • Vig-removed edge • 0.25× Kelly • Variance sim",
+        details: "Blends NFL season prior with last-5 recent form, strips sportsbook vig (default 4%) before measuring edge, and sizes conservatively with 0.25× Kelly."
+      },
+      {
+        name: "alexmueller07/nfl-betting-prediction",
+        url: "https://github.com/alexmueller07/nfl-betting-prediction",
+        badge: "NFL · 1,139-game holdout",
+        modules: "Weather • Rest • Vegas baseline",
+        details: "Honest NFL benchmark: 66.1% winner accuracy vs. 67.0% Vegas favorite (49.4% ATS, −5.78% ROI). Reminds us to target injury/weather/role mismatches instead of blindly trusting spreads."
+      },
+      {
+        name: "snandyala13/AIBall",
+        url: "https://github.com/snandyala13/AIBall",
+        badge: "NBA · 34,697 preds",
+        modules: "paper_log_sigma.json • quantile_engine.py • UNDER_BIAS_ANALYSIS_SUMMARY.txt",
+        details: "3-season fitted ln(σ) = a + b·ln(line), empirical CDF + parametric Z-score blend, 122K-leg right-skew under-bias (AST 51.18% vs. 3PM 53.18%), injury decay (0% boost >21 games), and B2B/blowout penalties."
+      },
+      {
+        name: "hacksumn/NBA-Prop-Maker",
+        url: "https://github.com/hacksumn/NBA-Prop-Maker",
+        badge: "NBA · 1,281 picks",
+        modules: "blowout_discount_model.py • models/bias_advanced.json • luck_regression_model.py",
+        details: "Exact 4-tier margin weighting (≤15: 1.00, 16–24: 0.75, 25–34: 0.50, ≥35: EXCLUDED 0.00), live bias shifts (pts −0.0515, trb +0.0197, ast −0.0082), Bayesian 3PT/FT regression (K=300/50), and 54.1% single vs 26.1% slip reality check."
+      },
+      {
+        name: "kyleskom/NBA-Machine-Learning-Sports-Betting",
+        url: "https://github.com/kyleskom/NBA-Machine-Learning-Sports-Betting",
+        badge: "NBA · 1,817 stars",
+        modules: "Kelly Criterion • Expected Value • Rest Context",
+        details: "Compares blended model probability against FanDuel implied odds and outputs Quarter-Kelly stake sizing plus rest/schedule fatigue reminders."
+      },
+      {
+        name: "NBA-Betting/NBA_Betting",
+        url: "https://github.com/NBA-Betting/NBA_Betting",
+        badge: "NBA · 212 stars",
+        modules: "Point-in-time tracking • Discipline",
+        details: "Reinforces avoiding narrative chasing, separating market-implied lines from edge, and tracking bankroll variance over small samples."
+      },
+      {
+        name: "ejjlittle/ev-betting-model",
+        url: "https://github.com/ejjlittle/ev-betting-model",
+        badge: "NBA · +EV scanner",
+        modules: "Implied probability • Edge threshold",
+        details: "Computes edge = modelProb − impliedProb per leg and ranks tickets by positive expected value."
+      },
+      {
+        name: "whyjai/SLIPPR",
+        url: "https://github.com/whyjai/SLIPPR",
+        badge: "Line integrity checks",
+        modules: "Cliff / predatory line detector",
+        details: "Flags legs where recent games landed exactly on the milestone number (e.g., landing on 20 twice for a 20+ line)."
+      }
+    ];
+
+    // =========================================================================
+    // PRELOADED VERIFIED SLATES (Zero API calls required)
+    // =========================================================================
+    const PRESETS = {
+      sf_kc_2026_12_27: {
+        meta: "NFL Wk 16: SF (−2.5, Team Total 25.0) @ KC (+2.5, Team Total 22.5) · O/U 47.5 Arrowhead · 4:25 PM ET CBS · Deebo & Mike Evans OUT",
+        legs: [
+          { id:"sk1", on:true, player:"Brock Purdy", game:"SF @ KC", prop:"nfl_pass", dir:"OVER", line:215, odds:-260, status:"ACTIVE", season:275.0, logs:[308,217,327], margins:[10,15,10], nfl:{ l3Usage:31.7, seasonUsage:31.5, total:47.5, spreadTeam:-2.5, oppAllow:230 }, note:"3/3 Dec (avg 284 yds, 9 TD / 1 INT); Deebo & Evans OUT." },
+          { id:"sk2", on:true, player:"Brock Purdy", game:"SF @ KC", prop:"nfl_td", dir:"OVER", line:1.5, odds:-155, status:"ACTIVE", season:2.4, logs:[4,2,3], margins:[10,15,10], fixedProb:0.74, note:"3/3 Dec at 2+ passing TDs (4, 2, 3)!" },
+          { id:"sk3", on:true, player:"George Kittle", game:"SF @ KC", prop:"nfl_td", dir:"OVER", line:0.5, odds:125, status:"ACTIVE", season:0.72, logs:[1,1,1], margins:[10,15,10], fixedProb:0.54, note:"FD +125/+130! TD in 3/3 Dec games; Deebo & Evans OUT + KC weak vs TE." },
+          { id:"sk4", on:true, player:"George Kittle", game:"SF @ KC", prop:"nfl_rec_cnt", dir:"OVER", line:2.5, odds:-310, status:"ACTIVE", season:4.5, logs:[3,3,4], margins:[10,15,10], nfl:{ l3Usage:6.0, seasonUsage:6.8, total:47.5, spreadTeam:-2.5, oppAllow:230 }, note:"3/3 Dec at 3+ catches; top healthy SF target w/ WR injuries." },
+          { id:"sk5", on:true, player:"Christian McCaffrey", game:"SF @ KC", prop:"nfl_td", dir:"OVER", line:0.5, odds:-165, status:"ACTIVE", season:0.85, logs:[1,0,1], margins:[10,15,10], fixedProb:0.65, note:"FanDuel -165; top TD odds on board (2 TDs last 3 Dec games)." },
+          { id:"sk6", on:true, player:"Christian McCaffrey", game:"SF @ KC", prop:"nfl_rec_cnt", dir:"OVER", line:2.5, odds:-350, status:"ACTIVE", season:5.2, logs:[5,3,7], margins:[10,15,10], nfl:{ l3Usage:7.0, seasonUsage:7.2, total:47.5, spreadTeam:-2.5, oppAllow:230 }, note:"3/3 Dec at 3+ catches (5, 3, 7); Deebo & Evans OUT boosts targets." },
+          { id:"sk7", on:true, player:"Christian McCaffrey", game:"SF @ KC", prop:"nfl_rec", dir:"OVER", line:35, odds:-185, status:"ACTIVE", season:48.0, logs:[43,37,113], margins:[10,15,10], nfl:{ l3Usage:7.0, seasonUsage:7.2, total:47.5, spreadTeam:-2.5, oppAllow:230 }, note:"3/3 Dec (43, 37, 113 rec yds)." },
+          { id:"sk8", on:true, player:"Christian McCaffrey", game:"SF @ KC", prop:"nfl_rush", dir:"OVER", line:50, odds:-220, status:"ACTIVE", season:68.0, logs:[95,69,39], margins:[10,15,10], nfl:{ l3Usage:15.3, seasonUsage:16.5, total:47.5, spreadTeam:-2.5, oppAllow:112 }, note:"15–16 carries/gm; missed at 39 @ LAC (check rush vs rec!)." },
+          { id:"sk9", on:true, player:"Travis Kelce", game:"SF @ KC", prop:"nfl_td", dir:"OVER", line:0.5, odds:165, status:"ACTIVE", season:0.45, logs:[0,1,0], margins:[7,10,3], fixedProb:0.39, note:"FanDuel +165; upside TD vs SF soft middle." },
+          { id:"sk10", on:true, player:"Travis Kelce", game:"SF @ KC", prop:"nfl_rec_cnt", dir:"OVER", line:3.5, odds:-175, status:"ACTIVE", season:5.0, logs:[3,7], margins:[7,10], nfl:{ l3Usage:7.5, seasonUsage:7.2, total:47.5, spreadTeam:2.5, oppAllow:220 }, note:"7 rec / 100 yds / TD @ CIN; 3 rec @ LAR." },
+          { id:"sk11", on:true, player:"Patrick Mahomes", game:"SF @ KC", prop:"nfl_pass", dir:"OVER", line:225, odds:-160, status:"ACTIVE", season:248.0, logs:[315,243], margins:[7,10], nfl:{ l3Usage:33.0, seasonUsage:35.0, total:47.5, spreadTeam:2.5, oppAllow:220 }, note:"Healthy w/ no tag (past hamstring), though KC struggled Wk 15 vs NE." },
+          { id:"sk12", on:true, player:"San Francisco 49ers", game:"SF @ KC", prop:"team_ml", dir:"OVER", line:0, odds:-146, status:"ACTIVE", season:0.75, logs:[], margins:[], fixedProb:0.60, note:"FanDuel -146; 3–0 in Dec (won all by 10–15 pts)." },
+          { id:"sk13", on:true, player:"Deebo Samuel", game:"SF @ KC", prop:"nfl_rec", dir:"OVER", line:45.5, odds:-114, status:"OUT", season:50.0, logs:[], margins:[], fixedProb:0, note:"RULED OUT — shoulder injury." },
+          { id:"sk14", on:true, player:"Mike Evans", game:"SF @ KC", prop:"nfl_rec", dir:"OVER", line:42.5, odds:-114, status:"OUT", season:50.0, logs:[], margins:[], fixedProb:0, note:"RULED OUT — Achilles injury." }
+        ]
+      },
+      jax_dal_snf_2026_12_27: {
+        meta: "NFL SNF Wk 16: JAX (−3, Team Total 29.25) @ DAL (+3, Team Total 26.25) · O/U 55.5 Dome · 8:20 PM ET NBC",
+        legs: [
+          { id:"j1", on:true, player:"Bhayshul Tuten", game:"JAX @ DAL", prop:"nfl_rush", dir:"OVER", line:66.5, odds:-114, status:"ACTIVE", season:72.0, logs:[79,70], margins:[18,6], nfl:{ l3Usage:20.5, seasonUsage:16.5, total:55.5, spreadTeam:-3, oppAllow:128 }, note:"RB1 w/ 20 & 21 carries in Dec (2 TDs) vs. leaking DAL run D." },
+          { id:"j2", on:true, player:"Bhayshul Tuten", game:"JAX @ DAL", prop:"nfl_rush", dir:"OVER", line:50, odds:-250, status:"ACTIVE", season:72.0, logs:[79,70], margins:[18,6], nfl:{ l3Usage:20.5, seasonUsage:16.5, total:55.5, spreadTeam:-3, oppAllow:128 }, note:"Safer alt rush milestone (100% Dec: 79, 70)." },
+          { id:"j3", on:true, player:"Bhayshul Tuten", game:"JAX @ DAL", prop:"nfl_td", dir:"OVER", line:0.5, odds:-110, status:"ACTIVE", season:0.75, logs:[1,1], margins:[18,6], fixedProb:0.55, note:"Scored rushing TDs in BOTH Dec games (vs PIT & @ HOU)." },
+          { id:"j4", on:true, player:"Jakobi Meyers", game:"JAX @ DAL", prop:"nfl_rec_cnt", dir:"OVER", line:4.5, odds:-155, status:"ACTIVE", season:6.0, logs:[9,6], margins:[18,6], nfl:{ l3Usage:8.5, seasonUsage:7.5, total:55.5, spreadTeam:-3, oppAllow:250 }, note:"6+ catches/gm L5; 9 rec / 88 yds / TD vs PIT. DAL weak secondary." },
+          { id:"j5", on:true, player:"Trevor Lawrence", game:"JAX @ DAL", prop:"nfl_pass", dir:"OVER", line:225, odds:-240, status:"ACTIVE", season:245.0, logs:[175], margins:[18], nfl:{ l3Usage:31, seasonUsage:33, total:55.5, spreadTeam:-3, oppAllow:250 }, note:"Cleared concussion protocol mid-week; dome 55.5 total." },
+          { id:"j6", on:true, player:"Trevor Lawrence", game:"JAX @ DAL", prop:"nfl_pass", dir:"OVER", line:255.5, odds:-114, status:"ACTIVE", season:245.0, logs:[175], margins:[18], nfl:{ l3Usage:31, seasonUsage:33, total:55.5, spreadTeam:-3, oppAllow:250 }, note:"Standard line; JAX leaned run-heavy when ahead." },
+          { id:"j7", on:true, player:"CeeDee Lamb", game:"JAX @ DAL", prop:"nfl_td", dir:"OVER", line:0.5, odds:100, status:"ACTIVE", season:0.70, logs:[1,0], margins:[26,7], fixedProb:0.50, note:"1,300+ yds, 10+ TDs on season; dome shootout anchor." },
+          { id:"j8", on:true, player:"CeeDee Lamb", game:"JAX @ DAL", prop:"nfl_rec_cnt", dir:"OVER", line:4.5, odds:-210, status:"ACTIVE", season:6.5, logs:[5,2], margins:[26,7], nfl:{ l3Usage:8.5, seasonUsage:9.5, total:55.5, spreadTeam:3, oppAllow:190 }, note:"DAL trailing script boosts volume, though JAX #1 EPA D." },
+          { id:"j9", on:true, player:"George Pickens", game:"JAX @ DAL", prop:"nfl_td", dir:"OVER", line:0.5, odds:135, status:"ACTIVE", season:0.45, logs:[0,0], margins:[26,7], fixedProb:0.41, note:"11 targets / 90 yds @ LAR; vertical TD upside." },
+          { id:"j10", on:true, player:"Dak Prescott", game:"JAX @ DAL", prop:"nfl_pass", dir:"OVER", line:225, odds:-215, status:"ACTIVE", season:248.0, logs:[193,181], margins:[26,7], nfl:{ l3Usage:24.5, seasonUsage:32.0, total:55.5, spreadTeam:3, oppAllow:190 }, note:"Flagged: JAX #1 EPA D + Dak under 34.5 att trend." },
+          { id:"j11", on:true, player:"Javonte Williams", game:"JAX @ DAL", prop:"nfl_rush", dir:"OVER", line:45, odds:-190, status:"ACTIVE", season:68.0, logs:[32,65], margins:[26,7], nfl:{ l3Usage:14.5, seasonUsage:15.5, total:55.5, spreadTeam:3, oppAllow:88 }, note:"957 yds season, but tough matchup vs JAX #1 EPA D." },
+          { id:"j12", on:true, player:"Jacksonville Jaguars", game:"JAX @ DAL", prop:"team_ml", dir:"OVER", line:0, odds:-165, status:"ACTIVE", season:0.70, logs:[], margins:[], fixedProb:0.62, note:"#1 EPA defense fighting for AFC #1 seed vs eliminated DAL." },
+          { id:"j13", on:true, player:"Travis Hunter", game:"JAX @ DAL", prop:"nfl_rec", dir:"OVER", line:35.5, odds:-114, status:"GTD", season:42.0, logs:[], margins:[], fixedProb:0.50, note:"Questionable (thumb) — verify inactives 6:50 PM ET." }
+        ]
+      },
+      mem_lac_2026_12_26: {
+        meta: "MEM (21–11) @ LAC · Ty Jerome, Garland, Beal, Isaiah Jackson OUT · Dec 26, 2026",
+        legs: [
+          { id:"m1", on:true, player:"Zach Edey", game:"MEM @ LAC", prop:"rebounds", dir:"OVER", line:5, odds:-550, status:"ACTIVE", season:7.0, logs:[5,7,11,8,6,6,9,8,8,5], margins:[8,14,18,33,6,7,27,9,12,37], note:"10/10 Dec overall, 9/9 clean non-blowout." },
+          { id:"m2", on:true, player:"Zach Edey", game:"MEM @ LAC", prop:"rebounds", dir:"OVER", line:6, odds:-260, status:"ACTIVE", season:7.0, logs:[5,7,11,8,6,6,9,8,8,5], margins:[8,14,18,33,6,7,27,9,12,37], note:"8/10 Dec; two exact-5 games." },
+          { id:"m3", on:true, player:"Zach Edey", game:"MEM @ LAC", prop:"points", dir:"OVER", line:5, odds:-850, status:"ACTIVE", season:9.0, logs:[8,9,5,19,10,6,9,6,11,9], margins:[8,14,18,33,6,7,27,9,12,37], note:"FanDuel rep. -850; 10/10 Dec." },
+          { id:"m4", on:true, player:"Cedric Coward", game:"MEM @ LAC", prop:"rebounds", dir:"OVER", line:4, odds:-700, status:"ACTIVE", season:7.0, logs:[10,8,8,11,6,10,5,6,9,3], margins:[8,14,18,33,6,7,27,9,12,37], note:"ONLY miss was 3 REB in +37 TOR blowout (excluded!)." },
+          { id:"m5", on:true, player:"Cedric Coward", game:"MEM @ LAC", prop:"rebounds", dir:"OVER", line:5, odds:-420, status:"ACTIVE", season:7.0, logs:[10,8,8,11,6,10,5,6,9,3], margins:[8,14,18,33,6,7,27,9,12,37], note:"9/9 (100%) clean non-blowout games! Avg 8.1 clean." },
+          { id:"m6", on:true, player:"Cedric Coward", game:"MEM @ LAC", prop:"points", dir:"OVER", line:12, odds:-550, status:"ACTIVE", season:17.9, logs:[12,9,17,25,44,27,11,31,18,24], margins:[8,14,18,33,6,7,27,9,12,37], note:"#1 MEM scorer with Jerome OUT." },
+          { id:"m7", on:true, player:"Cedric Coward", game:"MEM @ LAC", prop:"points", dir:"OVER", line:15, odds:-250, status:"ACTIVE", season:17.9, logs:[12,9,17,25,44,27,11,31,18,24], margins:[8,14,18,33,6,7,27,9,12,37], note:"High ceiling, higher variance." },
+          { id:"m8", on:true, player:"Cam Spencer", game:"MEM @ LAC", prop:"assists", dir:"OVER", line:4, odds:-500, status:"ACTIVE", season:6.1, logs:[6,11,3,7,7,11], margins:[6,7,27,9,12,37], note:"Starting PG (Jerome OUT); 3 AST was in -27 HOU blowout." },
+          { id:"m9", on:true, player:"Cam Spencer", game:"MEM @ LAC", prop:"assists", dir:"OVER", line:5, odds:-260, status:"ACTIVE", season:6.1, logs:[6,11,3,7,7,11], margins:[6,7,27,9,12,37], note:"Top AIBall edge; clean avg 7.2 AST." },
+          { id:"m10", on:true, player:"Cam Spencer", game:"MEM @ LAC", prop:"points", dir:"OVER", line:10, odds:-550, status:"ACTIVE", season:14.0, logs:[12,20,25,11,14,21], margins:[6,7,27,9,12,37], note:"6/6 Dec; 3PT% 35.3% (no hot-streak luck penalty)." },
+          { id:"m11", on:true, player:"Cam Spencer", game:"MEM @ LAC", prop:"points", dir:"OVER", line:12, odds:-300, status:"ACTIVE", season:14.0, logs:[12,20,25,11,14,21], margins:[6,7,27,9,12,37], note:"Thinner edge under fitted ln(σ)." },
+          { id:"m12", on:true, player:"Jaylen Wells", game:"MEM @ LAC", prop:"rebounds", dir:"OVER", line:2, odds:-550, status:"ACTIVE", season:3.5, logs:[4,3,6,4,4,0,5,4,5,2,2], margins:[10,8,14,18,33,6,7,27,9,12,37], note:"10/11 Dec starter." },
+          { id:"m13", on:true, player:"Brandon Ingram", game:"MEM @ LAC", prop:"points", dir:"UNDER", line:18.5, odds:-125, status:"ACTIVE", season:15.8, logs:[18,35,18,22,12,5,22,6,11], margins:[10,1,14,5,23,11,8,38,5], note:"6/9 under in Dec; 15.8 PPG season avg." },
+          { id:"m14", on:true, player:"Aaron Gordon", game:"MEM @ LAC", prop:"points", dir:"OVER", line:10, odds:-350, status:"MIN-CAP", season:14.0, logs:[13,19], margins:[38,5], note:"Flagged: Dec 21 (-38) excluded, leaving only 1 clean LAC game." },
+          { id:"m15", on:true, player:"Cameron Boozer", game:"MEM @ LAC", prop:"points", dir:"OVER", line:12.5, odds:-114, status:"MIN-CAP", season:15.8, logs:[11,9], margins:[12,37], note:"Returning from ankle sprain (~20 min cap)." },
+          { id:"m16", on:true, player:"Memphis Grizzlies", game:"MEM @ LAC", prop:"team_ml", dir:"OVER", line:0, odds:-355, status:"ACTIVE", season:0.656, logs:[], margins:[], fixedProb:0.77, note:"FanDuel rep. -350/-360; LAC missing Garland/Beal." }
+        ]
+      },
+      xmas_nba_2026_12_25: {
+        meta: "OKC @ MIN + DEN @ GSW · Archive Dec 25, 2026 (Kuminga OUT, Curry GTD)",
+        legs: [
+          { id:"x1", on:true, player:"Nikola Jokić", game:"DEN @ GSW", prop:"assists", dir:"OVER", line:6, odds:-580, status:"ACTIVE", season:9.1, logs:[11,10,7,10,6,9,7,12,10], margins:[16,13,25,14,9,7,8,38,22], note:"9/9 Dec, even in blowouts." },
+          { id:"x2", on:true, player:"Nikola Jokić", game:"DEN @ GSW", prop:"rebounds", dir:"UNDER", line:10.5, odds:105, status:"ACTIVE", season:7.9, logs:[13,13,4,5,5,11,4,8,6], margins:[16,13,25,14,9,7,8,38,22], note:"6/9 under Dec; 4 REB @ GSW Dec 10." },
+          { id:"x3", on:true, player:"Nikola Jokić", game:"DEN @ GSW", prop:"rebounds", dir:"OVER", line:4, odds:-850, status:"ACTIVE", season:7.9, logs:[13,13,4,5,5,11,4,8,6], margins:[16,13,25,14,9,7,8,38,22], note:"9/9 Dec floor." },
+          { id:"x4", on:true, player:"Isaiah Hartenstein", game:"OKC @ MIN", prop:"rebounds", dir:"OVER", line:8, odds:-460, status:"ACTIVE", season:11.1, logs:[16,11], margins:[8,10], note:"Top NBA rebounder (11.1 RPG)." },
+          { id:"x5", on:true, player:"Rudy Gobert", game:"OKC @ MIN", prop:"rebounds", dir:"OVER", line:8, odds:-480, status:"ACTIVE", season:10.4, logs:[10,14,18], margins:[8,6,8], note:"10, 14, 18 last 3." },
+          { id:"x6", on:true, player:"LaMelo Ball", game:"OKC @ MIN", prop:"assists", dir:"OVER", line:6.5, odds:-147, status:"ACTIVE", season:6.4, logs:[8,8], margins:[8,8], note:"Boosted by Kuminga/Edwards OUT." },
+          { id:"x7", on:true, player:"LaMelo Ball", game:"OKC @ MIN", prop:"assists", dir:"OVER", line:4, odds:-520, status:"ACTIVE", season:6.4, logs:[8,8], margins:[8,8], note:"High floor alt." },
+          { id:"x8", on:true, player:"Jamal Murray", game:"DEN @ GSW", prop:"points", dir:"OVER", line:15, odds:-420, status:"ACTIVE", season:24.5, logs:[20,33,29,15,39], margins:[9,7,8,38,22], note:"5/5 last 5 Dec games." },
+          { id:"x9", on:true, player:"Brandin Podziemski", game:"DEN @ GSW", prop:"rebounds", dir:"OVER", line:3, odds:-450, status:"ACTIVE", season:5.0, logs:[7,6,4,6,3,4,5], margins:[25,10,8,10,10,5,5], note:"7/7 last 7." },
+          { id:"x10", on:true, player:"Stephen Curry", game:"DEN @ GSW", prop:"points", dir:"OVER", line:25.5, odds:-115, status:"GTD", season:26.0, logs:[32], margins:[5], note:"Right elbow soreness — GTD." }
+        ]
+      },
+      lar_sea_nfl_2026_12_25: {
+        meta: "NFL Wk 16: LAR @ SEA · 42–45°F damp · Nacua/Adams/Shelton/Charbonnet OUT",
+        legs: [
+          { id:"n1", on:true, player:"Blake Corum", game:"LAR @ SEA", prop:"nfl_rush", dir:"OVER", line:60, odds:-200, status:"ACTIVE", season:95.0, logs:[107,93,149], margins:[7,15,7], note:"Safer alt vs SEA #2 rush EPA D (91.1 ypg)." },
+          { id:"n2", on:true, player:"Blake Corum", game:"LAR @ SEA", prop:"nfl_rush", dir:"OVER", line:73.5, odds:-114, status:"ACTIVE", season:95.0, logs:[107,93,149], margins:[7,15,7], note:"3/3 Dec (avg 116.3)." },
+          { id:"n3", on:true, player:"Matthew Stafford", game:"LAR @ SEA", prop:"nfl_pass", dir:"UNDER", line:200.5, odds:-114, status:"ACTIVE", season:220.0, logs:[126,236,180], margins:[7,15,7], note:"No Nacua/Adams/Shelton, damp Lumen Field." },
+          { id:"n4", on:true, player:"Emanuel Wilson", game:"LAR @ SEA", prop:"nfl_rush", dir:"OVER", line:47.5, odds:-114, status:"ACTIVE", season:60.0, logs:[87,72,49], margins:[26,28,8], note:"Lead back w/ Charbonnet OUT; Mixon elevated." },
+          { id:"n5", on:true, player:"Jaxon Smith-Njigba", game:"LAR @ SEA", prop:"nfl_td", dir:"OVER", line:0.5, odds:-108, status:"ACTIVE", season:0.93, logs:[0,3,1], margins:[26,28,8], fixedProb:0.55, note:"NFL-leading 15 rec TDs; 4 TDs last 2 games." },
+          { id:"n6", on:true, player:"Sam Darnold", game:"LAR @ SEA", prop:"nfl_td", dir:"UNDER", line:1.5, odds:-150, status:"ACTIVE", season:2.1, logs:[0,5,2], margins:[26,28,8], note:"LAR #4 passing pts allowed (10.9 ppg)." },
+          { id:"n7", on:true, player:"Seattle Seahawks", game:"LAR @ SEA", prop:"team_ml", dir:"OVER", line:0, odds:-210, status:"ACTIVE", season:0.75, logs:[], margins:[], fixedProb:0.67, note:"3–0 in Dec; Vegas line already tight." }
+        ]
+      },
+      sas_nyk_2026_12_25: {
+        meta: "SAS (25–6) @ NYK (15–14) · Archive Dec 25, 2026 (Fox OUT, Brunson GTD)",
+        legs: [
+          { id:"s1", on:true, player:"San Antonio Spurs", game:"SAS @ NYK", prop:"team_ml", dir:"OVER", line:0, odds:-156, status:"ACTIVE", season:0.806, logs:[], margins:[], fixedProb:0.63, note:"#1 defense, top-3 offense." },
+          { id:"s2", on:true, player:"Victor Wembanyama", game:"SAS @ NYK", prop:"points", dir:"OVER", line:25, odds:-240, status:"ACTIVE", season:31.6, logs:[34,40,35,30,46,39,26,28,27], margins:[11,7,18,10,5,4,13,4,13], note:"9/9 Dec." },
+          { id:"s3", on:true, player:"Victor Wembanyama", game:"SAS @ NYK", prop:"rebounds", dir:"OVER", line:10, odds:-280, status:"ACTIVE", season:12.3, logs:[11,6,14,14,16,12,16,13,12], margins:[11,7,18,10,5,4,13,4,13], note:"8/9 Dec." },
+          { id:"s4", on:true, player:"Karl-Anthony Towns", game:"SAS @ NYK", prop:"rebounds", dir:"OVER", line:10, odds:-260, status:"ACTIVE", season:13.0, logs:[13,13,10,15,13,11,15,19,9], margins:[10,10,10,10,10,10,10,7,16], note:"8/9 Dec." },
+          { id:"s5", on:true, player:"Karl-Anthony Towns", game:"SAS @ NYK", prop:"points", dir:"OVER", line:15, odds:-360, status:"ACTIVE", season:21.1, logs:[23,20,33,15,17,16,23,22,17], margins:[10,10,10,10,10,10,10,7,16], note:"9/9 Dec." },
+          { id:"s6", on:true, player:"Dylan Harper", game:"SAS @ NYK", prop:"points", dir:"OVER", line:15, odds:-155, status:"ACTIVE", season:18.8, logs:[18,22,16,20,14,24], margins:[10,10,10,10,10,10], note:"Expanded role w/ Fox OUT." },
+          { id:"s7", on:true, player:"Jalen Brunson", game:"SAS @ NYK", prop:"points", dir:"OVER", line:25, odds:-125, status:"GTD", season:25.7, logs:[24,20,28], margins:[10,10,10], note:"Left wrist cortisone shot." },
+          { id:"s8", on:true, player:"De'Aaron Fox", game:"SAS @ NYK", prop:"points", dir:"OVER", line:15, odds:-200, status:"OUT", season:20.0, logs:[], margins:[], fixedProb:0, note:"OUT — hamstring strain." }
+        ]
+      }
+    };
+
+    const STORAGE_KEY = "parlay_studio_v3_state";
+    let appState = loadInitialState();
+
+    function loadInitialState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.legs)) return parsed;
+        }
+      } catch (_) {}
+      return { preset: "sf_kc_2026_12_27", meta: PRESETS.sf_kc_2026_12_27.meta, legs: structuredClone(PRESETS.sf_kc_2026_12_27.legs) };
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (_) {}
+    }
+
+    // =========================================================================
+    // MATH ENGINE (Exact ports of AIBall + NBA-Prop-Maker + kyleskom + SLIPPR)
+    // =========================================================================
+    const amToDec = a => a > 0 ? 1 + a / 100 : 1 + 100 / Math.abs(a);
+    const decToAm = d => d >= 2 ? Math.round((d - 1) * 100) : Math.round(-100 / Math.max(0.001, d - 1));
+    const fmtAm = a => a > 0 ? `+${a}` : `${a}`;
+    function normCdf(x) {
+      const t = 1 / (1 + 0.2316419 * Math.abs(x));
+      const d = 0.3989423 * Math.exp(-x * x / 2);
+      const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+      return x > 0 ? 1 - p : p;
+    }
+    function blowoutWeight(absMargin) {
+      if (absMargin == null || Number.isNaN(absMargin)) return 1.0;
+      if (absMargin <= 15) return 1.00;
+      if (absMargin <= 24) return 0.75;
+      if (absMargin <= 34) return 0.50;
+      return 0.00;
+    }
+    function fittedSigma(prop, line, fallbackLogs) {
+      if (AIBALL_LOG_SIGMA[prop]) {
+        const [a, b] = AIBALL_LOG_SIGMA[prop];
+        return Math.exp(a + b * Math.log(Math.max(1, line)));
+      }
+      if (fallbackLogs && fallbackLogs.length >= 2) {
+        const m = fallbackLogs.reduce((s, v) => s + v, 0) / fallbackLogs.length;
+        const v = fallbackLogs.reduce((s, x) => s + (x - m) * (x - m), 0) / (fallbackLogs.length - 1);
+        return Math.max(1.5, Math.sqrt(v) * 1.35);
+      }
+      return Math.max(1.5, line * 0.32);
+    }
+
+    function evaluateLeg(leg, dampFactor) {
+      const dec = amToDec(leg.odds);
+      const implied = 1 / dec;
+      if (leg.fixedProb != null && (!leg.logs || leg.logs.length === 0)) {
+        const dampP = leg.fixedProb > 0.65 ? Math.min(0.92, 0.65 + (leg.fixedProb - 0.65) * dampFactor) : leg.fixedProb;
+        return {
+          dec, implied, rawAvg: leg.season || 0, cleanAvg: leg.season || 0,
+          fitSD: 0, fitZ: leg.fixedProb, empClean: leg.fixedProb, blendP: leg.fixedProb,
+          dampP, edge: leg.fixedProb - implied, cleanHits: 0, cleanTotal: 0,
+          exactCliffs: 0, excludedCount: 0, wts: []
+        };
+      }
+      const logs = Array.isArray(leg.logs) ? leg.logs : [];
+      const margins = Array.isArray(leg.margins) ? leg.margins : [];
+      const wts = logs.map((_, i) => i < margins.length ? blowoutWeight(margins[i]) : 1.0);
+      const rawAvg = logs.length ? logs.reduce((a, b) => a + b, 0) / logs.length : (leg.season || leg.line);
+
+      let sw = 0, sv = 0, hitsW = 0, cleanHits = 0, cleanTotal = 0, excludedCount = 0;
+      logs.forEach((v, i) => {
+        const w = wts[i];
+        if (w === 0) { excludedCount++; return; }
+        cleanTotal++;
+        sv += v * w; sw += w;
+        const hit = leg.dir === "OVER" ? v >= leg.line : v <= leg.line;
+        if (hit) { hitsW += w; cleanHits++; }
+      });
+
+      const bias = PROP_MAKER_BIAS[leg.prop] || 0;
+      const cleanAvg = (sw > 0 ? sv / sw : rawAvg) - bias;
+      const empClean = sw > 0 ? hitsW / sw : 0.5;
+      const isInt = Math.floor(leg.line) === leg.line;
+      const effLine = isInt ? (leg.dir === "OVER" ? leg.line - 0.5 : leg.line + 0.5) : leg.line;
+      const fitSD = fittedSigma(leg.prop, Math.max(1, effLine), logs);
+      const z = (effLine - cleanAvg) / fitSD;
+      const fitZ = leg.dir === "OVER" ? (1 - normCdf(z)) : normCdf(z);
+      const wEmp = Math.min(0.70, 0.70 * (logs.length / 15));
+      let blendP = Math.min(0.99, Math.max(0.05, wEmp * empClean + (1 - wEmp) * fitZ));
+
+      // Apply tylerippolito1104/nfl-prop-model gates & implied team total when NFL metadata exists
+      let nflGate = null;
+      if (leg.nfl && NFL_PROP_CFG[leg.prop]) {
+        const cfg = NFL_PROP_CFG[leg.prop];
+        const usageIdx = 0.60 * leg.nfl.l3Usage + 0.40 * leg.nfl.seasonUsage;
+        const teamTotal = (leg.nfl.total / 2) + (-leg.nfl.spreadTeam / 2);
+        const passes = usageIdx >= cfg.usageMinSmall && teamTotal >= cfg.teamTotalMin;
+        const passesBet = usageIdx >= cfg.usageMinBet && teamTotal >= cfg.teamTotalMin;
+        // Blend small NFL usage/team-total edge adjustment per run_model.R + gridiron-alpha Bayesian framing
+        const adj = Math.max(-0.08, Math.min(0.08, (usageIdx - cfg.usageMinBet) * cfg.wUsage * 4 + (teamTotal - 22.5) * cfg.wTotal * 8));
+        if (leg.dir === "OVER") blendP = Math.min(0.95, Math.max(0.05, blendP * 0.85 + Math.max(0.05, Math.min(0.95, implied + adj)) * 0.15));
+        const evSingle = blendP * dec - 1;
+        const edgeSingle = blendP - implied;
+        const verdict = (passesBet && evSingle > cfg.evBet && edgeSingle > cfg.edgeBet) ? "BET" : (passes && evSingle > cfg.evSmall ? "SMALL BET" : "PASS");
+        nflGate = { usageIdx, teamTotal, unit: cfg.unit, verdict };
+      }
+
+      const dampP = blendP > 0.65 ? Math.min(0.92, 0.65 + (blendP - 0.65) * dampFactor) : blendP;
+      const exactCliffs = logs.filter(v => v === leg.line).length;
+      return {
+        dec, implied, rawAvg, cleanAvg, fitSD, fitZ, empClean, blendP, dampP,
+        edge: blendP - implied, cleanHits, cleanTotal, exactCliffs, excludedCount, wts, nflGate
+      };
+    }
+
+    function comboCompatible(combo) {
+      const seen = new Set();
+      for (const l of combo) {
+        const key = `${l.player.toLowerCase()}|${l.prop}|${l.dir}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        // Reject contradictory O/U on same player+prop
+        const opp = `${l.player.toLowerCase()}|${l.prop}|${l.dir === "OVER" ? "UNDER" : "OVER"}`;
+        if (seen.has(opp)) return false;
+      }
+      return true;
+    }
+
+    function generateCombinations(arr, k, limit = 12000) {
+      const out = [];
+      let steps = 0;
+      function bt(start, cur) {
+        if (out.length >= limit || steps > 200000) return;
+        steps++;
+        if (cur.length === k) {
+          if (comboCompatible(cur)) out.push([...cur]);
+          return;
+        }
+        const need = k - cur.length;
+        for (let i = start; i <= arr.length - need; i++) {
+          cur.push(arr[i]);
+          bt(i + 1, cur);
+          cur.pop();
+        }
+      }
+      bt(0, []);
+      return out;
+    }
+
+    function propLabel(prop) {
+      const m = {
+        rebounds:"REB", assists:"AST", points:"PTS", threes:"3PM", pts_rebs_asts:"PRA",
+        nfl_rush:"Rush Yds", nfl_pass:"Pass Yds", nfl_rec:"Rec Yds", nfl_rec_cnt:"Rec", nfl_td:"TD", team_ml:"ML",
+        team_spread:"Spread", game_total:"Pts"
+      };
+      return m[prop] || prop;
+    }
+    function legTitle(l) {
+      if (l.prop === "team_ml") return `${l.player} ML`;
+      if (l.prop === "team_spread") return `${l.player} ${l.line > 0 ? `+${l.line}` : l.line}`;
+      if (l.prop === "game_total") return `${l.dir === "UNDER" ? "Under" : "Over"} ${l.line} Total`;
+      if (l.prop === "nfl_td") {
+        if (l.line === 0.5 && l.dir === "OVER" && !(l.note || "").includes("pass TD")) return `${l.player} Anytime TD`;
+        return `${l.player} ${l.dir === "UNDER" ? "U" : "O"}${l.line} Pass TDs`;
+      }
+      if (l.dir === "UNDER") return `${l.player} U${l.line} ${propLabel(l.prop)}`;
+      const suffix = Math.floor(l.line) === l.line ? "+" : "";
+      return `${l.player} ${l.line}${suffix} ${propLabel(l.prop)}`;
+    }
+
+    // =========================================================================
+    // RENDERING
+    // =========================================================================
+    function renderAll() {
+      document.getElementById("slateCountTab").textContent = appState.legs.length;
+      document.getElementById("slateMeta").textContent = appState.meta || "Custom Slate";
+      renderBuilder();
+      renderSlateTable();
+      renderInspector();
+      renderRepos();
+    }
+
+    function renderBuilder() {
+      const wager = Math.max(1, Number(document.getElementById("wager").value) || 10);
+      const bankroll = Math.max(10, Number(document.getElementById("bankroll").value) || 100);
+      const k = Number(document.getElementById("legCount").value);
+      const [minMult, maxMult] = document.getElementById("payoutPreset").value.split("-").map(Number);
+      const dirFilter = document.getElementById("directionFilter").value;
+      const strategy = document.getElementById("strategy").value;
+      const dampFactor = Number(document.getElementById("dampSlider").value);
+      const corrSlider = Number(document.getElementById("corrSlider").value);
+      const exclRisky = document.getElementById("exclRisky").checked;
+      const liveOnly = document.getElementById("liveOnlyFilter").checked;
+
+      document.getElementById("dampLabel").textContent = `${dampFactor.toFixed(2)}×`;
+      document.getElementById("corrLabel").textContent = `${corrSlider.toFixed(2)}×`;
+
+      const eligible = appState.legs.filter(l => {
+        if (!l.on) return false;
+        if (exclRisky && l.status !== "ACTIVE") return false;
+        if (liveOnly && l.source !== "fanduel_live") return false;
+        if (dirFilter !== "ALL" && l.dir !== dirFilter) return false;
+        return true;
+      });
+      const filteredOut = appState.legs.length - eligible.length;
+      document.getElementById("kpiEligible").textContent = eligible.length;
+      document.getElementById("kpiFilteredOut").textContent = `${filteredOut} filtered / paused`;
+
+      const evalMap = new Map(eligible.map(l => [l.id, evaluateLeg(l, dampFactor)]));
+      const combos = eligible.length >= k ? generateCombinations(eligible, Math.min(k, eligible.length)) : [];
+
+      const slips = [];
+      for (const combo of combos) {
+        let rawDec = 1, pBlend = 1, pDamp = 1;
+        const games = new Set();
+        for (const l of combo) {
+          const e = evalMap.get(l.id);
+          rawDec *= e.dec;
+          pBlend *= e.blendP;
+          pDamp *= e.dampP;
+          games.add(l.game);
+        }
+        // Only apply SGP haircut when multiple legs share a game
+        const hasSameGame = games.size < combo.length;
+        const corrUsed = hasSameGame ? corrSlider : 1.0;
+        const sgpDec = Math.max(1.01, 1 + (rawDec - 1) * corrUsed);
+        if (sgpDec < minMult || sgpDec > maxMult) continue;
+        const ev = pDamp * sgpDec - 1;
+        const b = sgpDec - 1;
+        const qKelly = b > 0 ? Math.max(0, (b * pDamp - (1 - pDamp)) / b) * 0.25 * bankroll : 0;
+        const score = strategy === "ev" ? ev : strategy === "balanced" ? (pDamp * 0.6 + ev * 0.4) : pDamp;
+        slips.push({ combo, rawDec, sgpDec, sgpAm: decToAm(sgpDec), corrUsed, pBlend, pDamp, ev, qKelly, score });
+      }
+      slips.sort((a, b) => b.score - a.score);
+      document.getElementById("kpiSlips").textContent = slips.length;
+
+      const cont = document.getElementById("slipsContainer");
+      if (!slips.length) {
+        document.getElementById("kpiTopProb").textContent = "—";
+        document.getElementById("kpiTopProbSub").textContent = "Widen multiplier or direction";
+        document.getElementById("kpiTopPay").textContent = "—";
+        document.getElementById("kpiTopEV").textContent = "—";
+        cont.innerHTML = `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 text-center text-sm text-[var(--muted-foreground)]">No ${k}-leg slips matched <strong>${minMult}×–${maxMult}×</strong> with current filters. Try setting <strong>Target Multiplier → Any Odds</strong>, allowing <strong>All Directions</strong>, or lowering <strong>Legs</strong>.</div>`;
+        renderCurve(0.85, k);
+        return;
+      }
+
+      const top = slips[0];
+      document.getElementById("kpiTopProb").textContent = `${(top.pDamp * 100).toFixed(1)}%`;
+      document.getElementById("kpiTopProb").className = `text-2xl font-bold mt-1 ${top.pDamp >= 0.45 ? "text-[var(--success)]" : top.pDamp >= 0.25 ? "text-[var(--warning)]" : "text-[var(--error)]"}`;
+      document.getElementById("kpiTopProbSub").textContent = `Raw model: ${(top.pBlend * 100).toFixed(1)}%`;
+      document.getElementById("kpiTopPay").textContent = `$${(wager * top.sgpDec).toFixed(2)}`;
+      document.getElementById("kpiTopEV").textContent = `${top.sgpDec.toFixed(2)}× (${fmtAm(top.sgpAm)}) · Q-Kelly $${top.qKelly.toFixed(2)}`;
+
+      const avgLegProb = Math.pow(top.pDamp, 1 / top.combo.length);
+      renderCurve(avgLegProb, top.combo.length);
+
+      cont.innerHTML = slips.slice(0, 6).map((s, idx) => {
+        const pay = wager * s.sgpDec;
+        const prof = pay - wager;
+        const copyTxt = s.combo.map(l => `${legTitle(l)} (${fmtAm(l.odds)})`).join("\n");
+        return `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5 ${idx === 0 ? "ring-1 ring-[var(--primary)]" : ""}">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold ${idx === 0 ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "bg-[var(--background)] border border-[var(--border)]"}">#${idx + 1}</span>
+                <span class="text-lg font-bold">${s.sgpDec.toFixed(2)}×</span>
+                <span class="text-xs font-mono text-[var(--muted-foreground)]">(${fmtAm(s.sgpAm)} · raw ${s.rawDec.toFixed(2)}× · corr ${s.corrUsed.toFixed(2)}×)</span>
+              </div>
+              <button class="copy-slip-btn px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer" data-copy="${encodeURIComponent(copyTxt)}">Copy Slip</button>
+            </div>
+            <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--muted-foreground)]">
+              <span>Wager <strong class="text-[var(--foreground)]">$${wager.toFixed(2)}</strong> → <strong class="text-[var(--foreground)]">$${pay.toFixed(2)}</strong> (+$${prof.toFixed(2)})</span>
+              <span>Damped Hit <strong class="${s.pDamp >= 0.45 ? "text-[var(--success)]" : s.pDamp >= 0.25 ? "text-[var(--warning)]" : "text-[var(--error)]"}">${(s.pDamp * 100).toFixed(1)}%</strong></span>
+              <span>EV <strong class="${s.ev >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${s.ev >= 0 ? "+" : ""}${(s.ev * 100).toFixed(1)}%</strong></span>
+              <span>Q-Kelly <strong class="text-[var(--foreground)]">$${s.qKelly.toFixed(2)}</strong></span>
+            </div>
+            <div class="divide-y divide-[var(--border)] border-t border-[var(--border)]">
+              ${s.combo.map(l => {
+                const e = evalMap.get(l.id);
+                const skew = AIBALL_UNDER_BIAS[l.prop] || 50;
+                return `
+                  <div class="py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                    <div class="min-w-0">
+                      <span class="font-semibold">${legTitle(l)}</span>
+                      <span class="text-xs text-[var(--muted-foreground)] ml-1.5">${fmtAm(l.odds)} · ${l.game}</span>
+                      ${e.excludedCount ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--warning)]">${e.excludedCount} blowout excl.</span>` : ""}
+                      ${l.prop === "threes" && l.dir === "OVER" ? `<span class="ml-1.5 text-xs text-[var(--error)]">3PM under-skew ${skew}%</span>` : ""}
+                    </div>
+                    <div class="text-xs font-mono text-[var(--muted-foreground)]">
+                      ${e.cleanTotal ? `${e.cleanHits}/${e.cleanTotal} clean` : "Model"} · <strong class="text-[var(--foreground)]">${(e.dampP * 100).toFixed(0)}%</strong>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      cont.querySelectorAll(".copy-slip-btn").forEach(btn => {
+        btn.onclick = () => {
+          navigator.clipboard?.writeText(decodeURIComponent(btn.dataset.copy));
+          btn.textContent = "Copied!";
+          setTimeout(() => btn.textContent = "Copy Slip", 1200);
+        };
+      });
+    }
+
+    function renderCurve(avgP, activeN) {
+      const svg = document.getElementById("curveSvg");
+      const W = 380, H = 220, pL = 38, pR = 14, pT = 18, pB = 30;
+      const xS = n => pL + ((n - 1) / 9) * (W - pL - pR);
+      const yS = p => pT + (1 - p) * (H - pT - pB);
+      let grid = "";
+      [0, 0.25, 0.5, 0.75, 1].forEach(p => {
+        const y = yS(p);
+        grid += `<line x1="${pL}" y1="${y}" x2="${W - pR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3,3" />`;
+        grid += `<text x="${pL - 6}" y="${y + 4}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${Math.round(p * 100)}%</text>`;
+      });
+      for (let n = 1; n <= 10; n += 1) {
+        if (n === 1 || n === 2 || n === 3 || n === 5 || n === 7 || n === 10) {
+          grid += `<text x="${xS(n)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${n}</text>`;
+        }
+      }
+      const pts = [];
+      for (let n = 1; n <= 10; n++) pts.push(`${xS(n)},${yS(Math.pow(avgP, n))}`);
+      const curP = Math.pow(avgP, Math.min(10, Math.max(1, activeN)));
+      svg.innerHTML = `
+        ${grid}
+        <polyline fill="none" stroke="var(--chart-1)" stroke-width="3" points="${pts.join(" ")}" />
+        <circle cx="${xS(Math.min(10, activeN))}" cy="${yS(curP)}" r="5" fill="var(--primary)" />
+        <text x="${Math.min(W - 60, xS(Math.min(10, activeN)) + 8)}" y="${Math.max(18, yS(curP) - 8)}" font-size="12" font-weight="700" fill="var(--foreground)">${activeN}-leg: ${(curP * 100).toFixed(0)}%</text>
+      `;
+    }
+
+    function renderSlateTable() {
+      const dampFactor = Number(document.getElementById("dampSlider").value);
+      const tbody = document.getElementById("slateTableBody");
+      tbody.innerHTML = appState.legs.map((l, idx) => {
+        const e = evaluateLeg(l, dampFactor);
+        return `
+          <tr class="border-b border-[var(--border)] ${l.on ? "" : "opacity-50"}">
+            <td class="py-2 pr-2"><input type="checkbox" ${l.on ? "checked" : ""} data-toggle="${idx}" class="accent-[var(--primary)] w-4 h-4 cursor-pointer" /></td>
+            <td class="py-2 pr-2"><div class="font-semibold flex flex-wrap items-center gap-1.5"><span>${legTitle(l)}</span>${l.source === "fanduel_live" ? `<span class="px-1.5 py-0.5 rounded text-xs font-bold bg-[var(--background)] border border-[var(--border)] text-[var(--success)]">FD LIVE</span>` : ""}</div><div class="text-xs text-[var(--muted-foreground)]">${l.note || ""}</div></td>
+            <td class="py-2 pr-2 whitespace-nowrap text-[var(--muted-foreground)]">${l.game}</td>
+            <td class="py-2 pr-2"><input type="number" step="5" value="${l.odds}" data-odds="${idx}" class="w-20 px-1.5 py-1 rounded bg-[var(--background)] border border-[var(--border)] font-mono text-xs text-right" /></td>
+            <td class="py-2 pr-2 font-mono">${e.cleanTotal ? e.cleanAvg.toFixed(1) : "—"}</td>
+            <td class="py-2 pr-2 font-mono">${e.cleanTotal ? `${e.cleanHits}/${e.cleanTotal}` : "—"}</td>
+            <td class="py-2 pr-2 font-mono">${e.fitSD ? e.fitSD.toFixed(2) : "—"}</td>
+            <td class="py-2 pr-2 font-mono font-semibold">${(e.blendP * 100).toFixed(1)}%</td>
+            <td class="py-2 pr-2 font-mono ${e.edge >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${e.edge >= 0 ? "+" : ""}${(e.edge * 100).toFixed(1)}%</td>
+            <td class="py-2 pr-2">
+              <select data-status="${idx}" class="px-1.5 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-xs">
+                ${["ACTIVE","GTD","MIN-CAP","OUT"].map(st => `<option value="${st}" ${l.status === st ? "selected" : ""}>${st}</option>`).join("")}
+              </select>
+            </td>
+            <td class="py-2"><button data-del="${idx}" class="text-[var(--muted-foreground)] hover:text-[var(--error)] font-bold cursor-pointer">×</button></td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.querySelectorAll("[data-toggle]").forEach(el => el.onchange = () => {
+        appState.legs[el.dataset.toggle].on = el.checked; saveState(); renderAll();
+      });
+      tbody.querySelectorAll("[data-odds]").forEach(el => el.onchange = () => {
+        const v = Number(el.value);
+        if (!Number.isNaN(v) && v !== 0) { appState.legs[el.dataset.odds].odds = v; saveState(); renderAll(); }
+      });
+      tbody.querySelectorAll("[data-status]").forEach(el => el.onchange = () => {
+        appState.legs[el.dataset.status].status = el.value; saveState(); renderAll();
+      });
+      tbody.querySelectorAll("[data-del]").forEach(el => el.onclick = () => {
+        appState.legs.splice(Number(el.dataset.del), 1); appState.preset = "custom"; saveState(); renderAll();
+      });
+    }
+
+    function renderInspector() {
+      const dampFactor = Number(document.getElementById("dampSlider").value);
+      const grid = document.getElementById("inspectorGrid");
+      grid.innerHTML = appState.legs.map(l => {
+        const e = evaluateLeg(l, dampFactor);
+        const maxVal = l.logs && l.logs.length ? Math.max(...l.logs, l.line) * 1.15 : 10;
+        const bars = (l.logs || []).map((v, i) => {
+          const w = e.wts[i] ?? 1;
+          const h = Math.max(10, Math.round((v / maxVal) * 56));
+          const isHit = l.dir === "OVER" ? v >= l.line : v <= l.line;
+          const color = w === 0 ? "bg-[var(--muted-foreground)] opacity-35" : (v === l.line ? "bg-[var(--warning)]" : (isHit ? "bg-[var(--success)]" : "bg-[var(--error)]"));
+          return `<div class="flex-1 flex flex-col items-center justify-end gap-0.5 min-w-0" title="Game ${i + 1}: ${v} (wt ${w.toFixed(2)})"><div class="w-full max-w-[26px] rounded-t ${color}" style="height:${h}px"></div><span class="text-xs font-mono text-[var(--muted-foreground)]">${v}</span></div>`;
+        }).join("");
+
+        return `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold text-sm">${legTitle(l)}</div>
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold border border-[var(--border)] ${l.status === "ACTIVE" ? "text-[var(--success)]" : "text-[var(--warning)]"}">${l.status} · ${fmtAm(l.odds)}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">Clean Avg</div><div class="font-mono font-bold text-sm">${e.cleanTotal ? e.cleanAvg.toFixed(1) : "—"}</div></div>
+              <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">Blend P</div><div class="font-mono font-bold text-sm">${(e.blendP * 100).toFixed(1)}%</div></div>
+              <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">Edge</div><div class="font-mono font-bold text-sm ${e.edge >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${e.edge >= 0 ? "+" : ""}${(e.edge * 100).toFixed(1)}%</div></div>
+            </div>
+            ${l.logs && l.logs.length ? `<div class="flex items-end gap-1.5 h-[78px] px-2 pt-2 pb-1 rounded-lg bg-[var(--background)] border border-[var(--border)] overflow-x-auto">${bars}</div>` : `<div class="text-xs text-[var(--muted-foreground)] italic">Team/fixed-probability market (no individual game bars).</div>`}
+            <div class="flex flex-wrap gap-1.5 text-xs">
+              ${e.fitSD ? `<span class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] font-mono">σ=${e.fitSD.toFixed(2)}</span>` : ""}
+              ${e.nflGate ? `<span class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] font-mono ${e.nflGate.verdict === "BET" ? "text-[var(--success)]" : e.nflGate.verdict === "SMALL BET" ? "text-[var(--warning)]" : "text-[var(--muted-foreground)]"}">NFL ${e.nflGate.verdict} · U:${e.nflGate.usageIdx.toFixed(1)} ${e.nflGate.unit} · TT:${e.nflGate.teamTotal.toFixed(1)}</span>` : ""}
+              ${e.excludedCount ? `<span class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--warning)]">${e.excludedCount} blowout excl. (≥35)</span>` : ""}
+              ${e.exactCliffs >= 2 ? `<span class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--warning)]">SLIPPR cliff ×${e.exactCliffs}</span>` : ""}
+              <span class="text-[var(--muted-foreground)]">${l.note || ""}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderRepos() {
+      document.getElementById("reposGrid").innerHTML = REPO_CATALOG.map(r => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <a href="${r.url}" target="_blank" class="font-bold text-sm text-[var(--link)] hover:underline">${r.name}</a>
+            <span class="px-2 py-0.5 rounded-full text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">${r.badge}</span>
+          </div>
+          <div class="text-xs font-mono text-[var(--primary)]">${r.modules}</div>
+          <p class="text-xs text-[var(--muted-foreground)]">${r.details}</p>
+        </div>
+      `).join("");
+    }
+
+    // =========================================================================
+    // EVENTS
+    // =========================================================================
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab-btn").forEach(b => {
+          b.className = "tab-btn px-3.5 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer";
+        });
+        btn.className = "tab-btn px-3.5 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-b-0 border-[var(--border)] bg-[var(--card)] text-[var(--primary)] cursor-pointer";
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.remove("hidden");
+      };
+    });
+
+    document.getElementById("presetSelect").value = PRESETS[appState.preset] ? appState.preset : "custom";
+    document.getElementById("presetSelect").onchange = e => {
+      const k = e.target.value;
+      if (PRESETS[k]) {
+        appState = { preset: k, meta: PRESETS[k].meta, legs: structuredClone(PRESETS[k].legs) };
+        saveState();
+        renderAll();
+      }
+    };
+
+    ["wager","bankroll","legCount","payoutPreset","directionFilter","strategy","dampSlider","corrSlider","exclRisky","liveOnlyFilter"].forEach(id => {
+      document.getElementById(id).addEventListener("input", renderAll);
+    });
+    document.getElementById("jumpLiveBtn").onclick = () => {
+      document.querySelector('[data-tab="oddsapi"]')?.click();
+    };
+    document.getElementById("generateBtn").onclick = renderBuilder;
+
+    document.getElementById("addLegBtn").onclick = () => {
+      const player = document.getElementById("fPlayer").value.trim();
+      const game = document.getElementById("fGame").value.trim() || "Custom Game";
+      const prop = document.getElementById("fProp").value;
+      const dir = document.getElementById("fDir").value;
+      const line = Number(document.getElementById("fLine").value);
+      const odds = Number(document.getElementById("fOdds").value);
+      const season = document.getElementById("fSeason").value ? Number(document.getElementById("fSeason").value) : null;
+      const status = document.getElementById("fStatus").value;
+      const logs = document.getElementById("fLogs").value.split(",").map(s => Number(s.trim())).filter(n => !Number.isNaN(n));
+      const rawM = document.getElementById("fMargins").value.split(",").map(s => Number(s.trim())).filter(n => !Number.isNaN(n));
+      const isNflProp = prop.startsWith("nfl_");
+      const margins = isNflProp ? [] : rawM;
+      const nfl = (isNflProp && rawM.length >= 4) ? { l3Usage: rawM[0], seasonUsage: rawM[1], total: rawM[2], spreadTeam: rawM[3], oppAllow: rawM[4] ?? 0 } : undefined;
+      const note = document.getElementById("fNote").value.trim();
+      if (!player || Number.isNaN(line) || Number.isNaN(odds) || odds === 0) return;
+      appState.legs.unshift({
+        id: "u_" + Date.now(), on: true, player, game, prop, dir, line, odds, status,
+        season: season ?? (logs.length ? logs.reduce((a,b)=>a+b,0)/logs.length : line),
+        logs, margins, nfl, note
+      });
+      appState.preset = "custom";
+      saveState();
+      document.getElementById("presetSelect").value = "custom";
+      ["fPlayer","fLine","fOdds","fSeason","fLogs","fMargins","fNote"].forEach(id => document.getElementById(id).value = "");
+      renderAll();
+    };
+
+    document.getElementById("exportJsonBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `parlay-slate-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    };
+    document.getElementById("importJsonInput").onchange = e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (Array.isArray(parsed.legs)) {
+            appState = { preset: "custom", meta: parsed.meta || file.name, legs: parsed.legs };
+            saveState();
+            document.getElementById("presetSelect").value = "custom";
+            renderAll();
+          }
+        } catch (_) {}
+      };
+      reader.readAsText(file);
+    };
+    document.getElementById("clearStorageBtn").onclick = () => {
+      localStorage.removeItem(STORAGE_KEY);
+      appState = { preset: "sf_kc_2026_12_27", meta: PRESETS.sf_kc_2026_12_27.meta, legs: structuredClone(PRESETS.sf_kc_2026_12_27.legs) };
+      document.getElementById("presetSelect").value = "sf_kc_2026_12_27";
+      renderAll();
+    };
+
+    // =========================================================================
+    // LIVE FANDUEL-ONLY SYNC ENGINE (The Odds API v4 — bookmakers=fanduel)
+    // =========================================================================
+    const API_KEY_STORE = "parlay_studio_odds_api_key";
+    let refreshTimer = null;
+    try {
+      const savedKey = localStorage.getItem(API_KEY_STORE);
+      if (savedKey) document.getElementById("oddsApiKey").value = savedKey;
+    } catch (_) {}
+    document.getElementById("oddsApiKey").addEventListener("change", e => {
+      try { localStorage.setItem(API_KEY_STORE, e.target.value.trim()); } catch (_) {}
+    });
+
+    const MARKET_TO_PROP = {
+      player_points: "points",
+      player_rebounds: "rebounds",
+      player_assists: "assists",
+      player_threes: "threes",
+      player_pass_yds: "nfl_pass",
+      player_pass_tds: "nfl_td",
+      player_rush_yds: "nfl_rush",
+      player_reception_yds: "nfl_rec",
+      player_receptions: "nfl_rec_cnt",
+      player_anytime_td: "nfl_td",
+      h2h: "team_ml",
+      spreads: "team_spread",
+      totals: "game_total"
+    };
+
+    function updateQuota(res) {
+      const rem = res.headers.get("x-requests-remaining");
+      if (rem !== null) {
+        document.getElementById("quotaBadge").textContent = `Quota left: ${rem}`;
+      }
+    }
+
+    document.getElementById("loadEventsBtn").onclick = async () => {
+      const key = document.getElementById("oddsApiKey").value.trim();
+      const sport = document.getElementById("liveSport").value;
+      const statusEl = document.getElementById("liveFetchStatus");
+      const sel = document.getElementById("liveEventSelect");
+      if (!key) { statusEl.textContent = "Paste your free The Odds API key first."; return; }
+      try { localStorage.setItem(API_KEY_STORE, key); } catch (_) {}
+      statusEl.textContent = "Loading live events from The Odds API…";
+      try {
+        const res = await fetch(`https://api.the-odds-api.com/v4/sports/${sport}/events?apiKey=${encodeURIComponent(key)}`);
+        updateQuota(res);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const events = await res.json();
+        if (!events.length) {
+          sel.innerHTML = `<option value="">No active events right now</option>`;
+          statusEl.textContent = "No active events returned.";
+          return;
+        }
+        sel.innerHTML = events.map(ev => {
+          const dt = new Date(ev.commence_time).toLocaleString([], { weekday:"short", hour:"numeric", minute:"2-digit" });
+          return `<option value="${ev.id}" data-label="${ev.away_team} @ ${ev.home_team}">${ev.away_team} @ ${ev.home_team} (${dt})</option>`;
+        }).join("");
+        statusEl.textContent = `Loaded ${events.length} real games. Pick one and click "2. Sync FanDuel Props".`;
+      } catch (err) {
+        statusEl.textContent = `Blocked or failed (${err.message}). Antigravity's preview pane blocks outbound requests via CSP — open scratch/fanduel-parlay-bot/parlay-studio.html in Chrome/Edge (or host it online) for live FanDuel sync.`;
+      }
+    };
+
+    async function runLiveFanDuelSync() {
+      const key = document.getElementById("oddsApiKey").value.trim();
+      const sport = document.getElementById("liveSport").value;
+      const sel = document.getElementById("liveEventSelect");
+      const eventId = sel.value;
+      const statusEl = document.getElementById("liveFetchStatus");
+      const outEl = document.getElementById("liveFetchOut");
+      if (!key || !eventId) { statusEl.textContent = "Enter API key and select a game first."; return; }
+      const gameLabel = sel.selectedOptions[0]?.dataset?.label || "Live Game";
+      const wantGame = document.getElementById("mkGameLines").checked;
+      const wantProps = document.getElementById("mkProps").checked;
+      const marketList = [];
+      if (wantGame) marketList.push("h2h", "spreads", "totals");
+      if (wantProps) {
+        if (sport === "americanfootball_nfl") {
+          marketList.push("player_pass_yds","player_pass_tds","player_rush_yds","player_reception_yds","player_receptions","player_anytime_td");
+        } else {
+          marketList.push("player_points","player_rebounds","player_assists","player_threes");
+        }
+      }
+      if (!marketList.length) { statusEl.textContent = "Check at least one market type."; return; }
+
+      statusEl.textContent = `Syncing live FanDuel-only lines for ${gameLabel}…`;
+      try {
+        const url = `https://api.the-odds-api.com/v4/sports/${sport}/events/${encodeURIComponent(eventId)}/odds?apiKey=${encodeURIComponent(key)}&bookmakers=fanduel&markets=${marketList.join(",")}&oddsFormat=american`;
+        const res = await fetch(url);
+        updateQuota(res);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const payload = await res.json();
+        const fdBook = (payload.bookmakers || []).find(b => b.key === "fanduel");
+        if (!fdBook || !fdBook.markets?.length) {
+          statusEl.textContent = `FanDuel currently has no open lines for ${gameLabel} on those markets.`;
+          return;
+        }
+        const parsedLegs = [];
+        for (const mk of fdBook.markets) {
+          const propKey = MARKET_TO_PROP[mk.key];
+          if (!propKey) continue;
+          for (const oc of (mk.outcomes || [])) {
+            const isTD = mk.key === "player_anytime_td";
+            const isPassTD = mk.key === "player_pass_tds";
+            const isH2H = mk.key === "h2h";
+            const isSpread = mk.key === "spreads";
+            const isTotal = mk.key === "totals";
+            if (isTD && oc.name !== "Yes") continue;
+            const dir = oc.name === "Under" ? "UNDER" : "OVER";
+            const player = (isH2H || isSpread) ? oc.name : (isTotal ? gameLabel : (oc.description || oc.name));
+            const line = isH2H ? 0 : isTD ? 0.5 : Number(oc.point ?? 0);
+            const odds = Number(oc.price);
+            if (!odds || Number.isNaN(odds)) continue;
+            parsedLegs.push({
+              id: `fd_${mk.key}_${player.replace(/\W+/g,"_")}_${dir}_${line}`,
+              on: true,
+              source: "fanduel_live",
+              player,
+              game: gameLabel,
+              prop: isPassTD ? "nfl_td" : propKey,
+              dir,
+              line,
+              odds,
+              status: "ACTIVE",
+              season: line || 0.5,
+              logs: [],
+              margins: [],
+              fixedProb: 1 / amToDec(odds), // baseline = exact live FanDuel market until user adds logs
+              note: `FanDuel Live (${mk.key}${isPassTD ? " pass TD" : ""}) · ${new Date().toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" })}`
+            });
+          }
+        }
+        if (document.getElementById("replaceOnSync").checked) {
+          appState = { preset: "custom", meta: `LIVE FANDUEL: ${gameLabel} · Synced ${new Date().toLocaleTimeString()}`, legs: parsedLegs };
+        } else {
+          appState.legs = [...parsedLegs, ...appState.legs];
+          appState.preset = "custom";
+        }
+        saveState();
+        document.getElementById("presetSelect").value = "custom";
+        document.getElementById("liveOnlyFilter").checked = true;
+        renderAll();
+        statusEl.textContent = `Synced ${parsedLegs.length} exact live FanDuel legs for ${gameLabel}! Switched Builder to "Live FanDuel legs only".`;
+        outEl.textContent = parsedLegs.slice(0, 12).map(l => `${legTitle(l)}  ${fmtAm(l.odds)}`).join("\n") + (parsedLegs.length > 12 ? `\n… +${parsedLegs.length - 12} more` : "");
+        outEl.classList.remove("hidden");
+      } catch (err) {
+        statusEl.textContent = `Blocked or failed (${err.message}). Open the local scratch/fanduel-parlay-bot/parlay-studio.html file in Chrome/Edge (or deploy online) for live FanDuel API access.`;
+      }
+    }
+    document.getElementById("fetchLiveBtn").onclick = runLiveFanDuelSync;
+
+    document.getElementById("autoRefreshSel").onchange = e => {
+      if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+      const ms = Number(e.target.value);
+      if (ms > 0) refreshTimer = setInterval(runLiveFanDuelSync, ms);
+    };
+
+    // Zero-API FanDuel paste parser
+    function parsePastedLines(replace) {
+      const text = document.getElementById("pasteLinesBox").value.trim();
+      const game = document.getElementById("pasteGameName").value.trim() || "FanDuel Live";
+      const statusEl = document.getElementById("pasteStatus");
+      if (!text) { statusEl.textContent = "Paste at least one line from FanDuel first."; return; }
+      const added = [];
+      for (const raw of text.split(/\r?\n/)) {
+        const lineStr = raw.trim();
+        if (!lineStr) continue;
+        const oddsM = lineStr.match(/([+-]\d{3,4})\s*$/);
+        if (!oddsM) continue;
+        const odds = Number(oddsM[1]);
+        const body = lineStr.slice(0, oddsM.index).trim();
+        let prop = "points", dir = "OVER", lineVal = 0, player = body;
+
+        const tdM = body.match(/^(.+?)\s+(anytime\s+td|anytime\s+touchdown|to\s+score\s+a\s+touchdown)/i);
+        const ouM = body.match(/^(.+?)\s+(over|under)\s+(\d+(?:\.\d+)?)\s*(.*)$/i);
+        const altM = body.match(/^(.+?)\s+(\d+(?:\.\d+)?)\+\s*(.*)$/i);
+        const classifyProp = s => {
+          s = (s || "").toLowerCase();
+          if (/pass.*td/.test(s)) return "nfl_td";
+          if (/pass.*yd/.test(s)) return "nfl_pass";
+          if (/rush.*yd/.test(s)) return "nfl_rush";
+          if (/rec.*yd/.test(s)) return "nfl_rec";
+          if (/rec/.test(s)) return "nfl_rec_cnt";
+          if (/reb/.test(s)) return "rebounds";
+          if (/ast|assist/.test(s)) return "assists";
+          if (/3|three/.test(s)) return "threes";
+          if (/pra/.test(s)) return "pts_rebs_asts";
+          if (/ml|moneyline/.test(s)) return "team_ml";
+          return "points";
+        };
+        if (tdM) { player = tdM[1].trim(); prop = "nfl_td"; dir = "OVER"; lineVal = 0.5; }
+        else if (ouM) { player = ouM[1].trim(); dir = ouM[2].toUpperCase(); lineVal = Number(ouM[3]); prop = classifyProp(ouM[4]); }
+        else if (altM) { player = altM[1].trim(); dir = "OVER"; lineVal = Number(altM[2]); prop = classifyProp(altM[3]); }
+        else if (/ml|moneyline/i.test(body)) { player = body.replace(/\s*(ml|moneyline)\s*/ig,"").trim(); prop = "team_ml"; dir = "OVER"; lineVal = 0; }
+        else continue;
+
+        added.push({
+          id: "pfd_" + Date.now() + "_" + added.length,
+          on: true, source: "fanduel_live", player, game, prop, dir, line: lineVal, odds,
+          status: "ACTIVE", season: lineVal || 0.5, logs: [], margins: [],
+          fixedProb: 1 / amToDec(odds),
+          note: "Pasted directly from FanDuel"
+        });
+      }
+      if (!added.length) { statusEl.textContent = "Couldn't parse any lines — make sure each line ends with American odds like -114 or +125."; return; }
+      if (replace) appState = { preset: "custom", meta: `LIVE FANDUEL (Pasted): ${game}`, legs: added };
+      else { appState.legs = [...added, ...appState.legs]; appState.preset = "custom"; }
+      saveState();
+      document.getElementById("presetSelect").value = "custom";
+      document.getElementById("liveOnlyFilter").checked = true;
+      renderAll();
+      statusEl.textContent = `${replace ? "Replaced slate with" : "Added"} ${added.length} live FanDuel legs!`;
+    }
+    document.getElementById("parseReplaceBtn").onclick = () => parsePastedLines(true);
+    document.getElementById("parseAppendBtn").onclick = () => parsePastedLines(false);
+
+    renderAll();
+  </script>
+</body>
+</html>

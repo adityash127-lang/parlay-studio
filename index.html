@@ -203,10 +203,27 @@
         </div>
       </div>
 
+      <!-- Custom Swapped Slip (shows after applying a 2-leg swap) -->
+      <div id="customSlipPanel" class="hidden bg-[var(--card)] border-2 border-[var(--primary)] rounded-xl p-4 space-y-2.5"></div>
+
+      <!-- Swap 1 Leg -> 2 Odds-Matching Legs Drawer -->
+      <div id="swapDrawer" class="hidden bg-[var(--card)] border border-[var(--warning)] rounded-xl p-4 space-y-3"></div>
+
+      <!-- Banned / "Won't Hit" Legs Chip Bar -->
+      <div id="bannedBar" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl px-3.5 py-2.5 flex flex-wrap items-center gap-2 text-xs"></div>
+
       <!-- Slip Results + Probability Curve -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div class="lg:col-span-2 space-y-3" id="slipsContainer"></div>
         <div class="space-y-3">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-bold">Legs You Might Doubt</h2>
+              <span class="text-xs text-[var(--warning)] font-semibold">Lowest Floor</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)]">Weakest active legs on the slate. <strong>Ban</strong> any leg you think won't hit, or click <strong>Swap → 2</strong> to find two other legs with the same odds.</p>
+            <div id="doubtList" class="space-y-2"></div>
+          </div>
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
             <h2 class="text-sm font-bold mb-2">Compound Probability Curve</h2>
             <svg id="curveSvg" viewBox="0 0 380 220" class="w-full h-auto block"></svg>
@@ -234,7 +251,7 @@
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-sm sm:text-base font-bold">Add a New Player / Prop Leg (Saved Locally Forever)</h2>
-          <span class="text-xs text-[var(--muted-foreground)]">Zero AI usage &middot; Auto-runs all 7 repo checks</span>
+          <span class="text-xs text-[var(--muted-foreground)]">Zero AI usage &middot; Auto-runs all 6 NBA repo checks</span>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <input id="fPlayer" placeholder="Player (e.g. Nikola Jokić)" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
@@ -369,7 +386,7 @@
           <label class="flex items-center gap-1.5 cursor-pointer"><input id="replaceOnSync" type="checkbox" checked class="accent-[var(--primary)]" />Replace active slate with live-only legs</label>
         </div>
 
-        <div id="liveFetchStatus" class="text-xs text-[var(--muted-foreground)]">Note: Ready for live FanDuel-only NBA sync! Paste your free API key from the-odds-api.com above and click 1. Load Live NBA Games.</div>
+        <div id="liveFetchStatus" class="text-xs text-[var(--muted-foreground)]">Ready for live FanDuel sync! Enter your free The Odds API key above (saved only in this browser's localStorage — never uploaded anywhere) and click 1. Load Live NBA Games.</div>
         <pre id="liveFetchOut" class="hidden max-h-48 overflow-auto p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono"></pre>
       </div>
 
@@ -711,6 +728,288 @@
       renderRepos();
     }
 
+    // =========================================================================
+    // SWAP 1 LEG -> 2 ODDS-MATCHING LEGS ENGINE
+    // =========================================================================
+    let swapState = null;       // { removedId, baseSlipIds: string[] | null, baseSlipOrigDec: number | null }
+    let customSlipIds = null;   // string[] | null (active custom modified slip)
+    let customSlipOrigDec = null;
+
+    function legRiskReasons(l, e) {
+      const reasons = [];
+      if (e.dampP < 0.60) reasons.push(`low hit ${(e.dampP * 100).toFixed(0)}%`);
+      if (e.edge < -0.02) reasons.push(`neg edge ${(e.edge * 100).toFixed(1)}%`);
+      if (e.exactCliffs >= 2) reasons.push(`cliff ×${e.exactCliffs}`);
+      if (l.prop === "threes" && l.dir === "OVER") reasons.push(`3PM under-skew 53.2%`);
+      if (l.prop === "game_total" || l.prop === "team_spread") reasons.push(`~50/50 market`);
+      if (e.excludedCount > 0) reasons.push(`${e.excludedCount} blowout excl.`);
+      return reasons;
+    }
+
+    function findTwoLegReplacements(removedLeg, excludeIdSet, eligible, evalMap, corrSlider, baseKeepLegs = []) {
+      const targetDec = amToDec(removedLeg.odds);
+      const pool = eligible.filter(l => !excludeIdSet.has(l.id) && l.id !== removedLeg.id);
+      const pairs = [];
+      for (let i = 0; i < pool.length; i++) {
+        for (let j = i + 1; j < pool.length; j++) {
+          const a = pool[i], b = pool[j];
+          if (!comboCompatible([...baseKeepLegs, a, b])) continue;
+          const ea = evalMap.get(a.id), eb = evalMap.get(b.id);
+          const sameGame = a.game === b.game;
+          const rawPairDec = ea.dec * eb.dec;
+          const pairDec = sameGame ? Math.max(1.01, 1 + (rawPairDec - 1) * corrSlider) : rawPairDec;
+          const relDiff = Math.abs(Math.log(pairDec / targetDec));
+          const pctDiff = ((pairDec - targetDec) / targetDec) * 100;
+          const pairProb = ea.dampP * eb.dampP;
+          // Prefer tight odds match AND highest combined hit probability
+          const rankScore = relDiff * 3.0 - pairProb * 0.45;
+          pairs.push({ a, b, ea, eb, sameGame, pairDec, pairAm: decToAm(pairDec), rawPairDec, relDiff, pctDiff, pairProb, rankScore });
+        }
+      }
+      const close = pairs.filter(p => p.relDiff <= 0.25);
+      const list = close.length >= 3 ? close : pairs;
+      list.sort((x, y) => x.rankScore - y.rankScore);
+      return list.slice(0, 6);
+    }
+
+    function renderSwapAndDoubtUI(eligible, evalMap, wager, bankroll, corrSlider, lastSlips) {
+      // 1. Banned / "Won't Hit" bar
+      const bannedLegs = appState.legs.filter(l => !l.on);
+      const bannedBar = document.getElementById("bannedBar");
+      if (bannedLegs.length) {
+        bannedBar.classList.remove("hidden");
+        bannedBar.innerHTML = `<span class="font-bold text-[var(--error)]">Banned (${bannedLegs.length}):</span>` +
+          bannedLegs.map(l => `<button data-unban="${l.id}" class="px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] hover:border-[var(--success)] text-xs cursor-pointer" title="Click to restore">${legTitle(l)} ×</button>`).join("") +
+          `<button id="unbanAllBtn" class="ml-auto text-xs underline text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Restore all</button>`;
+        bannedBar.querySelectorAll("[data-unban]").forEach(btn => btn.onclick = () => {
+          const found = appState.legs.find(x => x.id === btn.dataset.unban);
+          if (found) { found.on = true; saveState(); renderAll(); }
+        });
+        document.getElementById("unbanAllBtn").onclick = () => {
+          bannedLegs.forEach(x => x.on = true); saveState(); renderAll();
+        };
+      } else {
+        bannedBar.classList.add("hidden");
+      }
+
+      // 2. Weakest / "Legs You Might Doubt" sidebar
+      const allEval = new Map(appState.legs.map(l => [l.id, evaluateLeg(l, Number(document.getElementById("dampSlider").value))]));
+      const doubtCandidates = eligible
+        .map(l => ({ l, e: evalMap.get(l.id), reasons: legRiskReasons(l, evalMap.get(l.id)) }))
+        .sort((x, y) => x.e.dampP - y.e.dampP)
+        .slice(0, 5);
+      const doubtEl = document.getElementById("doubtList");
+      doubtEl.innerHTML = doubtCandidates.length ? doubtCandidates.map(({ l, e, reasons }) => `
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5 text-xs">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-semibold">${legTitle(l)}</div>
+              <div class="text-[var(--muted-foreground)]">${fmtAm(l.odds)} · ${e.dec.toFixed(2)}× · ${l.game}</div>
+            </div>
+            <span class="font-mono font-bold ${e.dampP < 0.60 ? "text-[var(--error)]" : "text-[var(--warning)]"}">${(e.dampP * 100).toFixed(0)}%</span>
+          </div>
+          ${reasons.length ? `<div class="text-[var(--muted-foreground)]">${reasons.join(" · ")}</div>` : ""}
+          <div class="flex gap-1.5 pt-0.5">
+            <button data-doubt-swap="${l.id}" class="flex-1 px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] font-semibold cursor-pointer">Swap → 2</button>
+            <button data-doubt-ban="${l.id}" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] hover:border-[var(--error)] text-[var(--error)] font-semibold cursor-pointer">Won't Hit</button>
+          </div>
+        </div>
+      `).join("") : `<div class="text-xs text-[var(--muted-foreground)]">No active legs available.</div>`;
+
+      doubtEl.querySelectorAll("[data-doubt-swap]").forEach(btn => btn.onclick = () => {
+        swapState = { removedId: btn.dataset.doubtSwap, baseSlipIds: null, baseSlipOrigDec: null };
+        renderAll();
+        document.getElementById("swapDrawer").scrollIntoView({ behavior:"smooth", block:"nearest" });
+      });
+      doubtEl.querySelectorAll("[data-doubt-ban]").forEach(btn => btn.onclick = () => {
+        const found = appState.legs.find(x => x.id === btn.dataset.doubtBan);
+        if (found) {
+          found.on = false;
+          if (swapState?.removedId === found.id) swapState = null;
+          saveState();
+          renderAll();
+        }
+      });
+
+      // 3. Swap Drawer (1 Leg -> 2 Odds-Matching Legs)
+      const drawer = document.getElementById("swapDrawer");
+      if (swapState) {
+        const removed = appState.legs.find(x => x.id === swapState.removedId);
+        if (!removed) { swapState = null; drawer.classList.add("hidden"); }
+        else {
+          const remEval = allEval.get(removed.id);
+          const excludeSet = new Set(swapState.baseSlipIds || [removed.id]);
+          const baseKeepLegs = swapState.baseSlipIds
+            ? swapState.baseSlipIds.filter(id => id !== removed.id).map(id => appState.legs.find(x => x.id === id)).filter(Boolean)
+            : [];
+          const replacements = findTwoLegReplacements(removed, excludeSet, eligible, evalMap, corrSlider, baseKeepLegs);
+          drawer.classList.remove("hidden");
+          drawer.innerHTML = `
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-[var(--background)] border border-[var(--warning)] text-[var(--warning)]">Swap 1 → 2 Odds Matcher</span>
+                  <span class="font-bold text-sm">Replacing: ${legTitle(removed)}</span>
+                </div>
+                <p class="text-xs text-[var(--muted-foreground)] mt-1">
+                  Target multiplier: <strong class="text-[var(--foreground)]">${remEval.dec.toFixed(2)}× (${fmtAm(removed.odds)})</strong> · Removed leg hit prob: <strong class="text-[var(--foreground)]">${(remEval.dampP * 100).toFixed(1)}%</strong>. Pick 2 different legs below to replace it with roughly the same payout.
+                </p>
+              </div>
+              <div class="flex gap-1.5">
+                <button id="banRemovedBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-[var(--error)] text-[var(--error)] cursor-pointer">Ban This Leg</button>
+                <button id="closeSwapBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] cursor-pointer">Close</button>
+              </div>
+            </div>
+            ${replacements.length ? `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                ${replacements.map((p, idx) => {
+                  const diffCls = Math.abs(p.pctDiff) <= 5 ? "text-[var(--success)]" : Math.abs(p.pctDiff) <= 15 ? "text-[var(--warning)]" : "text-[var(--error)]";
+                  const probCls = p.pairProb >= remEval.dampP ? "text-[var(--success)]" : "text-[var(--muted-foreground)]";
+                  return `
+                    <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-bold text-sm">${p.pairDec.toFixed(2)}× (${fmtAm(p.pairAm)})</span>
+                        <span class="font-mono font-semibold ${diffCls}">Δ ${p.pctDiff >= 0 ? "+" : ""}${p.pctDiff.toFixed(1)}% vs ${remEval.dec.toFixed(2)}×</span>
+                      </div>
+                      <div class="space-y-1">
+                        <div class="flex justify-between gap-2"><span>1. <strong>${legTitle(p.a)}</strong> <span class="text-[var(--muted-foreground)]">${p.a.game}</span></span><span class="font-mono">${fmtAm(p.a.odds)} · ${(p.ea.dampP * 100).toFixed(0)}%</span></div>
+                        <div class="flex justify-between gap-2"><span>2. <strong>${legTitle(p.b)}</strong> <span class="text-[var(--muted-foreground)]">${p.b.game}</span></span><span class="font-mono">${fmtAm(p.b.odds)} · ${(p.eb.dampP * 100).toFixed(0)}%</span></div>
+                      </div>
+                      <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--border)]">
+                        <span class="text-[var(--muted-foreground)]">Pair hit: <strong class="${probCls}">${(p.pairProb * 100).toFixed(1)}%</strong> ${p.sameGame ? "(same-game corr.)" : "(cross-game 1.00×)"}</span>
+                        <button data-apply-swap="${idx}" class="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">${swapState.baseSlipIds ? "Swap Into Slip" : "Start Custom Slip"}</button>
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            ` : `<div class="text-xs text-[var(--muted-foreground)]">Not enough other eligible legs on this slate to build a 2-leg match. Try turning on more legs or unchecking "Live FanDuel legs only".</div>`}
+          `;
+          document.getElementById("closeSwapBtn").onclick = () => { swapState = null; renderAll(); };
+          document.getElementById("banRemovedBtn").onclick = () => {
+            removed.on = false;
+            swapState = null;
+            saveState();
+            renderAll();
+          };
+          drawer.querySelectorAll("[data-apply-swap]").forEach(btn => btn.onclick = () => {
+            const p = replacements[Number(btn.dataset.applySwap)];
+            if (swapState.baseSlipIds) {
+              customSlipIds = swapState.baseSlipIds.filter(id => id !== removed.id).concat([p.a.id, p.b.id]);
+              customSlipOrigDec = swapState.baseSlipOrigDec;
+            } else {
+              customSlipIds = [p.a.id, p.b.id];
+              customSlipOrigDec = remEval.dec;
+            }
+            swapState = null;
+            renderAll();
+          });
+        }
+      } else {
+        drawer.classList.add("hidden");
+      }
+
+      // 4. Custom Swapped Slip Panel
+      const cPanel = document.getElementById("customSlipPanel");
+      if (customSlipIds && customSlipIds.length) {
+        const cLegs = customSlipIds.map(id => appState.legs.find(x => x.id === id)).filter(Boolean);
+        if (!cLegs.length) {
+          customSlipIds = null;
+          customSlipOrigDec = null;
+          cPanel.classList.add("hidden");
+        } else {
+          let rawDec = 1, pDamp = 1;
+          const games = new Set();
+          cLegs.forEach(l => {
+            const e = allEval.get(l.id);
+            rawDec *= e.dec;
+            pDamp *= e.dampP;
+            games.add(l.game);
+          });
+          const corrUsed = games.size < cLegs.length ? corrSlider : 1.0;
+          const sgpDec = Math.max(1.01, 1 + (rawDec - 1) * corrUsed);
+          const ev = pDamp * sgpDec - 1;
+          const pay = wager * sgpDec;
+          const copyTxt = cLegs.map(l => `${legTitle(l)} (${fmtAm(l.odds)})`).join("\n");
+          cPanel.classList.remove("hidden");
+          cPanel.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)]">Your Custom Swapped Slip (${cLegs.length} Legs)</span>
+                <span class="text-lg font-bold">${sgpDec.toFixed(2)}× (${fmtAm(decToAm(sgpDec))})</span>
+                ${customSlipOrigDec ? `<span class="text-xs font-mono text-[var(--muted-foreground)]">vs orig ${customSlipOrigDec.toFixed(2)}×</span>` : ""}
+              </div>
+              <div class="flex gap-1.5">
+                <button id="copyCustomSlipBtn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">Copy Slip</button>
+                <button id="clearCustomSlipBtn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">Clear</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--muted-foreground)]">
+              <span>Wager <strong class="text-[var(--foreground)]">$${wager.toFixed(2)}</strong> → <strong class="text-[var(--foreground)]">$${pay.toFixed(2)}</strong> (+$${(pay - wager).toFixed(2)})</span>
+              <span>Damped Hit <strong class="${pDamp >= 0.45 ? "text-[var(--success)]" : pDamp >= 0.25 ? "text-[var(--warning)]" : "text-[var(--error)]"}">${(pDamp * 100).toFixed(1)}%</strong></span>
+              <span>EV <strong class="${ev >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${ev >= 0 ? "+" : ""}${(ev * 100).toFixed(1)}%</strong></span>
+              <span>Corr: ${corrUsed.toFixed(2)}×</span>
+            </div>
+            <div class="divide-y divide-[var(--border)] border-t border-[var(--border)]">
+              ${cLegs.map(l => {
+                const e = allEval.get(l.id);
+                return `
+                  <div class="py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                    <div class="min-w-0">
+                      <span class="font-semibold">${legTitle(l)}</span>
+                      <span class="text-xs text-[var(--muted-foreground)] ml-1.5">${fmtAm(l.odds)} · ${l.game}</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs">
+                      <span class="font-mono text-[var(--muted-foreground)]">${(e.dampP * 100).toFixed(0)}%</span>
+                      <button data-cswap="${l.id}" class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] hover:border-[var(--warning)] text-[var(--warning)] font-semibold cursor-pointer">Swap → 2</button>
+                      <button data-crem="${l.id}" class="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] hover:border-[var(--error)] text-[var(--error)] cursor-pointer" title="Remove">×</button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `;
+          document.getElementById("copyCustomSlipBtn").onclick = e => {
+            navigator.clipboard?.writeText(copyTxt);
+            e.target.textContent = "Copied!";
+            setTimeout(() => e.target.textContent = "Copy Slip", 1200);
+          };
+          document.getElementById("clearCustomSlipBtn").onclick = () => { customSlipIds = null; customSlipOrigDec = null; renderAll(); };
+          cPanel.querySelectorAll("[data-cswap]").forEach(btn => btn.onclick = () => {
+            swapState = { removedId: btn.dataset.cswap, baseSlipIds: [...customSlipIds], baseSlipOrigDec: sgpDec };
+            renderAll();
+            document.getElementById("swapDrawer").scrollIntoView({ behavior:"smooth", block:"nearest" });
+          });
+          cPanel.querySelectorAll("[data-crem]").forEach(btn => btn.onclick = () => {
+            customSlipIds = customSlipIds.filter(id => id !== btn.dataset.crem);
+            if (!customSlipIds.length) { customSlipIds = null; customSlipOrigDec = null; }
+            renderAll();
+          });
+        }
+      } else {
+        cPanel.classList.add("hidden");
+      }
+
+      // Wire slip-card Swap -> 2 and Won't Hit buttons
+      document.getElementById("slipsContainer").querySelectorAll("[data-slip-swap]").forEach(btn => btn.onclick = () => {
+        const sIdx = Number(btn.dataset.slipIdx);
+        const slip = lastSlips[sIdx];
+        if (!slip) return;
+        swapState = { removedId: btn.dataset.slipSwap, baseSlipIds: slip.combo.map(x => x.id), baseSlipOrigDec: slip.sgpDec };
+        renderAll();
+        document.getElementById("swapDrawer").scrollIntoView({ behavior:"smooth", block:"nearest" });
+      });
+      document.getElementById("slipsContainer").querySelectorAll("[data-slip-ban]").forEach(btn => btn.onclick = () => {
+        const found = appState.legs.find(x => x.id === btn.dataset.slipBan);
+        if (found) {
+          found.on = false;
+          if (swapState?.removedId === found.id) swapState = null;
+          saveState();
+          renderAll();
+        }
+      });
+    }
+
     function renderBuilder() {
       const wager = Math.max(1, Number(document.getElementById("wager").value) || 10);
       const bankroll = Math.max(10, Number(document.getElementById("bankroll").value) || 100);
@@ -779,6 +1078,7 @@
         document.getElementById("kpiTopEV").textContent = "—";
         cont.innerHTML = `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 text-center text-sm text-[var(--muted-foreground)]">No ${k}-leg slips matched <strong>${minMult}×–${maxMult}×</strong> with current filters. Try setting <strong>Target Multiplier → Any Odds</strong>, allowing <strong>All Directions</strong>, or lowering <strong>Legs</strong>.</div>`;
         renderCurve(0.85, k);
+        renderSwapAndDoubtUI(eligible, evalMap, wager, bankroll, corrSlider, []);
         return;
       }
 
@@ -824,8 +1124,10 @@
                       ${e.excludedCount ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--warning)]">${e.excludedCount} blowout excl.</span>` : ""}
                       ${l.prop === "threes" && l.dir === "OVER" ? `<span class="ml-1.5 text-xs text-[var(--error)]">3PM under-skew ${skew}%</span>` : ""}
                     </div>
-                    <div class="text-xs font-mono text-[var(--muted-foreground)]">
-                      ${e.cleanTotal ? `${e.cleanHits}/${e.cleanTotal} clean` : "Model"} · <strong class="text-[var(--foreground)]">${(e.dampP * 100).toFixed(0)}%</strong>
+                    <div class="flex flex-wrap items-center gap-1.5 text-xs font-mono text-[var(--muted-foreground)]">
+                      <span>${e.cleanTotal ? `${e.cleanHits}/${e.cleanTotal} clean` : "Model"} · <strong class="text-[var(--foreground)]">${(e.dampP * 100).toFixed(0)}%</strong></span>
+                      <button data-slip-swap="${l.id}" data-slip-idx="${idx}" class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] hover:border-[var(--warning)] text-[var(--warning)] font-sans font-semibold cursor-pointer" title="Replace this leg with 2 legs matching its odds">Swap → 2</button>
+                      <button data-slip-ban="${l.id}" class="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] hover:border-[var(--error)] text-[var(--error)] font-sans font-semibold cursor-pointer" title="Exclude leg (won't hit)">✕</button>
                     </div>
                   </div>
                 `;
@@ -842,6 +1144,7 @@
           setTimeout(() => btn.textContent = "Copy Slip", 1200);
         };
       });
+      renderSwapAndDoubtUI(eligible, evalMap, wager, bankroll, corrSlider, slips);
     }
 
     function renderCurve(avgP, activeN) {
@@ -980,6 +1283,9 @@
     document.getElementById("presetSelect").onchange = e => {
       const k = e.target.value;
       if (PRESETS[k]) {
+        swapState = null;
+        customSlipIds = null;
+        customSlipOrigDec = null;
         appState = { preset: k, meta: PRESETS[k].meta, legs: structuredClone(PRESETS[k].legs) };
         saveState();
         renderAll();
@@ -1034,6 +1340,9 @@
         try {
           const parsed = JSON.parse(String(reader.result));
           if (Array.isArray(parsed.legs)) {
+            swapState = null;
+            customSlipIds = null;
+            customSlipOrigDec = null;
             appState = { preset: "custom", meta: parsed.meta || file.name, legs: parsed.legs };
             saveState();
             document.getElementById("presetSelect").value = "custom";
@@ -1045,6 +1354,9 @@
     };
     document.getElementById("clearStorageBtn").onclick = () => {
       localStorage.removeItem(STORAGE_KEY);
+      swapState = null;
+      customSlipIds = null;
+      customSlipOrigDec = null;
       appState = { preset: "nba_nye_all_2026_12_31", meta: PRESETS.nba_nye_all_2026_12_31.meta, legs: structuredClone(PRESETS.nba_nye_all_2026_12_31.legs) };
       document.getElementById("presetSelect").value = "nba_nye_all_2026_12_31";
       renderAll();
@@ -1167,6 +1479,9 @@
           }
         }
         if (document.getElementById("replaceOnSync").checked) {
+          swapState = null;
+          customSlipIds = null;
+          customSlipOrigDec = null;
           appState = { preset: "custom", meta: `LIVE FANDUEL: ${gameLabel} · Synced ${new Date().toLocaleTimeString()}`, legs: parsedLegs };
         } else {
           appState.legs = [...parsedLegs, ...appState.legs];
@@ -1232,8 +1547,12 @@
         });
       }
       if (!added.length) { statusEl.textContent = "Couldn't parse any lines — make sure each line ends with American odds like -114 or +125."; return; }
-      if (replace) appState = { preset: "custom", meta: `LIVE FANDUEL (Pasted): ${game}`, legs: added };
-      else { appState.legs = [...added, ...appState.legs]; appState.preset = "custom"; }
+      if (replace) {
+        swapState = null;
+        customSlipIds = null;
+        customSlipOrigDec = null;
+        appState = { preset: "custom", meta: `LIVE FANDUEL (Pasted): ${game}`, legs: added };
+      } else { appState.legs = [...added, ...appState.legs]; appState.preset = "custom"; }
       saveState();
       document.getElementById("presetSelect").value = "custom";
       document.getElementById("liveOnlyFilter").checked = true;

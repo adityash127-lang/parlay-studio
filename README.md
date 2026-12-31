@@ -4,7 +4,8 @@ A single-file, **NBA-only** parlay studio with **6 verified NBA GitHub repo math
 
 ## Features
 - **Doubt / Ban & Swap 1 → 2 Odds Matcher:** Flag weakest/risky legs ("Legs You Might Doubt"), ban legs you think won't hit (with a restore chip bar), or remove any leg and instantly find **2 different other legs** whose combined odds match the removed leg's odds — with one-click swapping into a custom chained slip.
-- **Live FanDuel-Only Sync:** Fetches active NBA games and open markets strictly with `bookmakers=fanduel` (`h2h`, `spreads`, `totals`, `player_points`, `player_rebounds`, `player_assists`, `player_threes`).
+- **All 14 NBA Player Props (No Spreads):** Supports `PTS`, `REB`, `AST`, `3PM`, `BLK`, `STL`, `BLK+STL` (Stocks), `TOV`, `PRA`, `P+R`, `P+A`, `R+A`, `Double-Double`, and `Triple-Double` — using **Poisson CDF** for discrete rare-event counts (`BLK`, `STL`, `Stocks`, `TOV`, low `3PM`) and **AIBall `ln(σ)`** for volume props, plus a **Best Leg by Every Prop** board and **Diverse Props** slip toggle.
+- **Live FanDuel-Only Sync:** Fetches active NBA games and open player prop markets strictly with `bookmakers=fanduel` (`player_points`, `player_rebounds`, `player_assists`, `player_threes`, `player_blocks`, `player_steals`, `player_blocks_steals`, `player_turnovers`, `player_points_rebounds_assists`, `player_points_rebounds`, `player_points_assists`, `player_rebounds_assists`, `player_double_double`, `player_triple_double`, plus optional `h2h`/`totals` — no spreads).
 - **Zero-API Paste Fallback:** Copy/paste real NBA lines straight from FanDuel if you don't want an API key.
 - **6 Built-In NBA Repo Engines:**
   - `snandyala13/AIBall` (3-season `ln(σ)` fit + 122K right-skew under-bias)

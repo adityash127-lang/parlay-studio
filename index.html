@@ -84,8 +84,11 @@
       <div class="flex flex-wrap items-center gap-2 min-w-0">
         <span class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">Active Slate:</span>
         <select id="presetSelect" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] min-w-0 max-w-full">
-          <option value="sf_kc_2026_12_27">NFL: SF @ KC (Dec 27, 2026 · 4:25 PM ET)</option>
-          <option value="jax_dal_snf_2026_12_27">NFL SNF: JAX @ DAL (Dec 27, 2026 · 8:20 PM ET)</option>
+          <option value="nye_all_2026_12_31">ALL TOMORROW: Dec 31, 2026 (9 NBA + NFL TNF)</option>
+          <option value="nba_nye_all_2026_12_31">NBA Tomorrow: All 9 Games (Dec 31, 2026)</option>
+          <option value="nfl_bal_cin_2026_12_31">NFL TNF: BAL @ CIN (Dec 31, 2026 · 8:15 PM ET)</option>
+          <option value="sf_kc_2026_12_27">NFL: SF @ KC (Dec 27, 2026)</option>
+          <option value="jax_dal_snf_2026_12_27">NFL SNF: JAX @ DAL (Dec 27, 2026)</option>
           <option value="mem_lac_2026_12_26">NBA: MEM @ LAC (Dec 26, 2026)</option>
           <option value="xmas_nba_2026_12_25">NBA: OKC @ MIN + DEN @ GSW (Dec 25, 2026)</option>
           <option value="lar_sea_nfl_2026_12_25">NFL: LAR @ SEA (Dec 25, 2026)</option>
@@ -505,7 +508,72 @@
     // =========================================================================
     // PRELOADED VERIFIED SLATES (Zero API calls required)
     // =========================================================================
+    const NBA_NYE_LEGS = [
+      // 1. Spurs @ Hornets (1:00 PM ET) — FanDuel: SAS -8.5, O/U 208.5
+      { id:"n1_1", on:true, player:"San Antonio Spurs", game:"SAS @ CHA (1:00p)", prop:"team_spread", dir:"OVER", line:-8.5, odds:-110, status:"ACTIVE", season:0.53, logs:[], margins:[], fixedProb:0.53, note:"FD rep. -8.5 | Fox/Keldon OUT; CHA missing Coby White/Knueppel." },
+      { id:"n1_2", on:true, player:"SAS @ CHA", game:"SAS @ CHA (1:00p)", prop:"game_total", dir:"UNDER", line:208.5, odds:-110, status:"ACTIVE", season:0.52, logs:[], margins:[], fixedProb:0.52, note:"FD rep. O/U 208.5 | Spurs elite #1 defense." },
+      { id:"n1_3", on:true, player:"Victor Wembanyama", game:"SAS @ CHA (1:00p)", prop:"points", dir:"OVER", line:25, odds:-240, status:"ACTIVE", season:31.6, logs:[34,40,35,30,46,39,26,28,27,41], margins:[11,7,18,10,5,4,13,4,13,2], note:"10/10 Dec (just dropped 41/13 vs NYK Dec 25!). Verify live FD alt." },
+      { id:"n1_4", on:true, player:"Victor Wembanyama", game:"SAS @ CHA (1:00p)", prop:"rebounds", dir:"OVER", line:10, odds:-280, status:"ACTIVE", season:12.3, logs:[11,6,14,14,16,12,16,13,12,13], margins:[11,7,18,10,5,4,13,4,13,2], note:"9/10 Dec (13 REB Dec 25). Verify live FD alt." },
+      // 2. Bucks @ Hawks (3:00 PM ET) — FanDuel: ATL -9.5, O/U 227.5
+      { id:"n2_1", on:true, player:"Atlanta Hawks", game:"MIL @ ATL (3:00p)", prop:"team_spread", dir:"OVER", line:-9.5, odds:-110, status:"ACTIVE", season:0.52, logs:[], margins:[], fixedProb:0.52, note:"FD rep. ATL -9.5 | MIL thin frontcourt (Myles Turner/Kuzma banged up)." },
+      { id:"n2_2", on:true, player:"MIL @ ATL", game:"MIL @ ATL (3:00p)", prop:"game_total", dir:"OVER", line:227.5, odds:-110, status:"ACTIVE", season:0.50, logs:[], margins:[], fixedProb:0.50, note:"FD rep. O/U 227.5 | Verify live FD total before tip." },
+      // 3. Clippers @ Cavaliers (3:00 PM ET) — FanDuel: CLE -11.5, O/U 230.5
+      { id:"n3_1", on:true, player:"Cleveland Cavaliers", game:"LAC @ CLE (3:00p)", prop:"team_spread", dir:"OVER", line:-11.5, odds:-110, status:"ACTIVE", season:0.52, logs:[], margins:[], fixedProb:0.52, note:"FD rep. CLE -11.5 | Beal OUT (LAC); Garland Q (CLE)." },
+      { id:"n3_2", on:true, player:"LAC @ CLE", game:"LAC @ CLE (3:00p)", prop:"game_total", dir:"OVER", line:230.5, odds:-110, status:"ACTIVE", season:0.50, logs:[], margins:[], fixedProb:0.50, note:"FD rep. O/U 230.5 | Check Garland status." },
+      // 4. Magic @ Pacers (3:00 PM ET) — FanDuel: IND -2.5, O/U 218.5
+      { id:"n4_1", on:true, player:"Indiana Pacers", game:"ORL @ IND (3:00p)", prop:"team_spread", dir:"OVER", line:-2.5, odds:-110, status:"ACTIVE", season:0.51, logs:[], margins:[], fixedProb:0.51, note:"FD rep. IND -2.5 | Close East battle." },
+      { id:"n4_2", on:true, player:"ORL @ IND", game:"ORL @ IND (3:00p)", prop:"game_total", dir:"UNDER", line:218.5, odds:-110, status:"ACTIVE", season:0.51, logs:[], margins:[], fixedProb:0.51, note:"FD rep. O/U 218.5 | Verify live FD total." },
+      // 5. Nuggets @ Timberwolves (4:00 PM ET) — FanDuel: DEN -1.5, O/U 229.5, ML -116/-102
+      { id:"n5_1", on:true, player:"Denver Nuggets", game:"DEN @ MIN (4:00p)", prop:"team_ml", dir:"OVER", line:0, odds:-116, status:"ACTIVE", season:0.53, logs:[], margins:[], fixedProb:0.53, note:"FD rep. ML -116 (Spread DEN -1.5) | MIN beat DEN 113-101 Dec 27." },
+      { id:"n5_2", on:true, player:"Minnesota Timberwolves", game:"DEN @ MIN (4:00p)", prop:"team_ml", dir:"OVER", line:0, odds:-102, status:"ACTIVE", season:0.49, logs:[], margins:[], fixedProb:0.49, note:"FD rep. ML -102 | Home rematch at Target Center." },
+      { id:"n5_3", on:true, player:"DEN @ MIN", game:"DEN @ MIN (4:00p)", prop:"game_total", dir:"OVER", line:229.5, odds:-110, status:"ACTIVE", season:0.50, logs:[], margins:[], fixedProb:0.50, note:"FD rep. O/U 229.5 | Verify live FD line." },
+      { id:"n5_4", on:true, player:"Nikola Jokić", game:"DEN @ MIN (4:00p)", prop:"assists", dir:"OVER", line:6, odds:-420, status:"ACTIVE", season:9.0, logs:[11,10,7,10,6,9,7,12,10,12,2], margins:[16,13,25,14,9,7,8,38,22,23,12], note:"10/11 Dec (dropped to 2 AST vs MIN Dec 27 — watch MIN defense!)." },
+      { id:"n5_5", on:true, player:"Nikola Jokić", game:"DEN @ MIN (4:00p)", prop:"rebounds", dir:"UNDER", line:10.5, odds:-110, status:"ACTIVE", season:7.8, logs:[13,13,4,5,5,11,4,8,6,7,7], margins:[16,13,25,14,9,7,8,38,22,23,12], note:"8/11 Dec under 10.5! (7 & 7 vs IND/MIN Dec 26-27)." },
+      // 6. Nets @ Kings (6:00 PM ET) — BKN slight road fav (verify exact live FD line)
+      { id:"n6_1", on:true, player:"Brooklyn Nets", game:"BKN @ SAC (6:00p)", prop:"team_ml", dir:"OVER", line:0, odds:-120, status:"ACTIVE", season:0.52, logs:[], margins:[], fixedProb:0.52, note:"Est. slight road fav (PHI beat SAC 128-85 Dec 29). Sync live FD line!" },
+      // 7. Heat @ Thunder (8:00 PM ET) — FanDuel: OKC -2.5, O/U 230.5
+      { id:"n7_1", on:true, player:"Oklahoma City Thunder", game:"MIA @ OKC (8:00p)", prop:"team_spread", dir:"OVER", line:-2.5, odds:-110, status:"ACTIVE", season:0.51, logs:[], margins:[], fixedProb:0.51, note:"FD rep. OKC -2.5 | MIA 20-9 vs OKC 15-14." },
+      { id:"n7_2", on:true, player:"MIA @ OKC", game:"MIA @ OKC (8:00p)", prop:"game_total", dir:"OVER", line:230.5, odds:-110, status:"ACTIVE", season:0.50, logs:[], margins:[], fixedProb:0.50, note:"FD rep. O/U 230.5 | Verify live FD total." },
+      { id:"n7_3", on:true, player:"Shai Gilgeous-Alexander", game:"MIA @ OKC (8:00p)", prop:"points", dir:"OVER", line:25, odds:-320, status:"ACTIVE", season:30.8, logs:[27,20,34,20,40], margins:[12,8,10,10,12], note:"Just scored 40/9 AST on 17-25 FG vs MIL Dec 29! Verify live FD alt." },
+      { id:"n7_4", on:true, player:"Shai Gilgeous-Alexander", game:"MIA @ OKC (8:00p)", prop:"assists", dir:"OVER", line:4, odds:-350, status:"ACTIVE", season:5.3, logs:[5,4,6,4,9], margins:[12,8,10,10,12], note:"5/5 logged Dec games (9 AST Dec 29). Verify live FD line." },
+      // 8. Lakers @ Pelicans (8:00 PM ET) — FanDuel: LAL -11.5, O/U 228.5
+      { id:"n8_1", on:true, player:"Los Angeles Lakers", game:"LAL @ NOP (8:00p)", prop:"team_spread", dir:"OVER", line:-11.5, odds:-110, status:"ACTIVE", season:0.53, logs:[], margins:[], fixedProb:0.53, note:"FD rep. LAL -11.5 | LAL 23-6 vs NOP 8-23; Luka back hot (40 pts vs HOU)." },
+      { id:"n8_2", on:true, player:"LAL @ NOP", game:"LAL @ NOP (8:00p)", prop:"game_total", dir:"OVER", line:228.5, odds:-110, status:"ACTIVE", season:0.50, logs:[], margins:[], fixedProb:0.50, note:"FD rep. O/U 228.5 | Verify live FD total." },
+      // 9. Knicks @ Suns (9:00 PM ET) — NYK slight road fav (verify exact live FD line)
+      { id:"n9_1", on:true, player:"New York Knicks", game:"NYK @ PHX (9:00p)", prop:"team_ml", dir:"OVER", line:0, odds:-115, status:"ACTIVE", season:0.52, logs:[], margins:[], fixedProb:0.52, note:"FD numberFire ~52.7% win prob | Brunson had 32/7/5 Dec 25; sync live FD!" },
+      { id:"n9_2", on:true, player:"Jalen Brunson", game:"NYK @ PHX (9:00p)", prop:"points", dir:"OVER", line:20, odds:-280, status:"ACTIVE", season:26.0, logs:[32], margins:[2], note:"Dropped 32/7/5 on SAS Dec 25 — verify live FD line & wrist status." }
+    ];
+
+    const NFL_BAL_CIN_LEGS = [
+      // NFL Week 17 TNF: Ravens (5-9-1) @ Bengals (10-5) — CIN -10.5, O/U 51.5, ML -369/+294
+      // CIN Implied TT: 51.5/2 + 10.5/2 = 31.00 | BAL Implied TT: 51.5/2 - 10.5/2 = 20.50
+      { id:"bc1", on:true, player:"Cincinnati Bengals", game:"BAL @ CIN TNF (8:15p)", prop:"team_ml", dir:"OVER", line:0, odds:-369, status:"ACTIVE", season:0.667, logs:[], margins:[], fixedProb:0.78, note:"FD/rep -369 | CIN 10-5 clinching AFC North; Lamar Jackson OUT (Brissett starts)." },
+      { id:"bc2", on:true, player:"Cincinnati Bengals", game:"BAL @ CIN TNF (8:15p)", prop:"team_spread", dir:"OVER", line:-10.5, odds:-110, status:"ACTIVE", season:0.52, logs:[], margins:[], fixedProb:0.52, note:"Spread widened -8.5 → -10.5 | Verify live FD number." },
+      { id:"bc3", on:true, player:"BAL @ CIN", game:"BAL @ CIN TNF (8:15p)", prop:"game_total", dir:"OVER", line:51.5, odds:-110, status:"ACTIVE", season:0.50, logs:[], margins:[], fixedProb:0.50, note:"Rep O/U 51.5 | Check Paycor Stadium weather pre-kickoff." },
+      { id:"bc4", on:true, player:"Joe Burrow", game:"BAL @ CIN TNF (8:15p)", prop:"nfl_pass", dir:"OVER", line:225, odds:-220, status:"ACTIVE", season:255.0, logs:[306,217,257,117], margins:[17,10,25,18], nfl:{ l3Usage:30.3, seasonUsage:34.0, total:51.5, spreadTeam:-10.5, oppAllow:245 }, note:"Active (past rib tag) | 217-306 yds Wk 13-15; 117 w/ 4 TD blowout Wk 16." },
+      { id:"bc5", on:true, player:"Joe Burrow", game:"BAL @ CIN TNF (8:15p)", prop:"nfl_td", dir:"OVER", line:1.5, odds:-160, status:"ACTIVE", season:1.9, logs:[0,0,2,4], margins:[17,10,25,18], fixedProb:0.62, note:"6 pass TDs last 2 games (2 @ CAR, 4 @ IND)! BAL secondary depleted." },
+      { id:"bc6", on:true, player:"Ja'Marr Chase", game:"BAL @ CIN TNF (8:15p)", prop:"nfl_rec", dir:"OVER", line:87.5, odds:-110, status:"ACTIVE", season:100.8, logs:[172,80,121,30], margins:[17,10,25,18], nfl:{ l3Usage:9.5, seasonUsage:10.5, total:51.5, spreadTeam:-10.5, oppAllow:245 }, note:"BetMGM/FD ~87.5 yds | 12/172, 7/80, 9/121, 5/30 in Dec." },
+      { id:"bc7", on:true, player:"Ja'Marr Chase", game:"BAL @ CIN TNF (8:15p)", prop:"nfl_rec_cnt", dir:"OVER", line:5.5, odds:-185, status:"ACTIVE", season:8.2, logs:[12,7,9,5], margins:[17,10,25,18], nfl:{ l3Usage:9.5, seasonUsage:10.5, total:51.5, spreadTeam:-10.5, oppAllow:245 }, note:"3/4 Dec at 6+ catches (12, 7, 9, 5) — avg 8.3 rec/gm!" },
+      { id:"bc8", on:true, player:"Ja'Marr Chase", game:"BAL @ CIN TNF (8:15p)", prop:"nfl_td", dir:"OVER", line:0.5, odds:-135, status:"ACTIVE", season:0.65, logs:[0,0,1,1], margins:[17,10,25,18], fixedProb:0.55, note:"Rep -135 | TDs in back-to-back games (Wk 15 & 16)." },
+      { id:"bc9", on:true, player:"Derrick Henry", game:"BAL @ CIN TNF (8:15p)", prop:"nfl_rush", dir:"OVER", line:45.5, odds:-115, status:"ACTIVE", season:60.0, logs:[26,40,24], margins:[1,0,3], nfl:{ l3Usage:14.0, seasonUsage:16.5, total:51.5, spreadTeam:10.5, oppAllow:118 }, note:"WARNING: Only 26, 40, 24 rush yds last 3 Dec games! Watch YPC slump." },
+      { id:"bc10", on:true, player:"Derrick Henry", game:"BAL @ CIN TNF (8:15p)", prop:"nfl_td", dir:"OVER", line:0.5, odds:100, status:"ACTIVE", season:0.60, logs:[1,1,0], margins:[1,0,3], fixedProb:0.50, note:"Rep +100 | 2 TDs in last 3 games; main Ravens red-zone threat w/ Brissett." },
+      { id:"bc11", on:true, player:"Chase Brown", game:"BAL @ CIN TNF (8:15p)", prop:"nfl_td", dir:"OVER", line:0.5, odds:-118, status:"GTD", season:0.60, logs:[], margins:[], fixedProb:0.52, note:"Questionable (ankle) — monitor TNF inactives (6:45 PM ET) before taking!" },
+      { id:"bc12", on:true, player:"Lamar Jackson", game:"BAL @ CIN TNF (8:15p)", prop:"nfl_pass", dir:"OVER", line:210.5, odds:-114, status:"OUT", season:230.0, logs:[], margins:[], fixedProb:0, note:"OUT (thumb / IR) — Jacoby Brissett starting." }
+    ];
+
     const PRESETS = {
+      nye_all_2026_12_31: {
+        meta: "ALL TOMORROW (Thu, Dec 31, 2026): 9 NBA Games + NFL TNF (BAL @ CIN) · Verify live FD lines w/ Sync tab!",
+        legs: [...NFL_BAL_CIN_LEGS, ...NBA_NYE_LEGS]
+      },
+      nba_nye_all_2026_12_31: {
+        meta: "NBA Tomorrow (Thu, Dec 31, 2026): All 9 Games · SAS@CHA, MIL@ATL, LAC@CLE, ORL@IND, DEN@MIN, BKN@SAC, MIA@OKC, LAL@NOP, NYK@PHX",
+        legs: NBA_NYE_LEGS
+      },
+      nfl_bal_cin_2026_12_31: {
+        meta: "NFL TNF Wk 17 (Thu, Dec 31, 2026, 8:15 PM ET, Prime): BAL (TT 20.5) @ CIN (TT 31.0) · CIN -10.5, O/U 51.5 · Lamar OUT",
+        legs: NFL_BAL_CIN_LEGS
+      },
       sf_kc_2026_12_27: {
         meta: "NFL Wk 16: SF (−2.5, Team Total 25.0) @ KC (+2.5, Team Total 22.5) · O/U 47.5 Arrowhead · 4:25 PM ET CBS · Deebo & Mike Evans OUT",
         legs: [
@@ -606,7 +674,7 @@
       }
     };
 
-    const STORAGE_KEY = "parlay_studio_v3_state";
+    const STORAGE_KEY = "parlay_studio_v4_state";
     let appState = loadInitialState();
 
     function loadInitialState() {
@@ -617,7 +685,7 @@
           if (parsed && Array.isArray(parsed.legs)) return parsed;
         }
       } catch (_) {}
-      return { preset: "sf_kc_2026_12_27", meta: PRESETS.sf_kc_2026_12_27.meta, legs: structuredClone(PRESETS.sf_kc_2026_12_27.legs) };
+      return { preset: "nye_all_2026_12_31", meta: PRESETS.nye_all_2026_12_31.meta, legs: structuredClone(PRESETS.nye_all_2026_12_31.legs) };
     }
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (_) {}
@@ -812,7 +880,13 @@
       document.getElementById("kpiFilteredOut").textContent = `${filteredOut} filtered / paused`;
 
       const evalMap = new Map(eligible.map(l => [l.id, evaluateLeg(l, dampFactor)]));
-      const combos = eligible.length >= k ? generateCombinations(eligible, Math.min(k, eligible.length)) : [];
+      // Sort top candidates first so even large multi-game slates (30+ legs) find the best combos instantly
+      const rankedEligible = [...eligible].sort((a, b) => {
+        const ea = evalMap.get(a.id), eb = evalMap.get(b.id);
+        return strategy === "ev" ? (eb.edge - ea.edge) : (eb.dampP - ea.dampP);
+      });
+      const pool = k >= 6 ? rankedEligible.slice(0, 18) : rankedEligible;
+      const combos = pool.length >= k ? generateCombinations(pool, Math.min(k, pool.length)) : [];
 
       const slips = [];
       for (const combo of combos) {
@@ -1117,8 +1191,8 @@
     };
     document.getElementById("clearStorageBtn").onclick = () => {
       localStorage.removeItem(STORAGE_KEY);
-      appState = { preset: "sf_kc_2026_12_27", meta: PRESETS.sf_kc_2026_12_27.meta, legs: structuredClone(PRESETS.sf_kc_2026_12_27.legs) };
-      document.getElementById("presetSelect").value = "sf_kc_2026_12_27";
+      appState = { preset: "nye_all_2026_12_31", meta: PRESETS.nye_all_2026_12_31.meta, legs: structuredClone(PRESETS.nye_all_2026_12_31.legs) };
+      document.getElementById("presetSelect").value = "nye_all_2026_12_31";
       renderAll();
     };
 

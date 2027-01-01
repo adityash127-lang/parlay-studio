@@ -76,6 +76,7 @@
       <button data-tab="slate" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Slate &amp; Players (<span id="slateCountTab">0</span>)</button>
       <button data-tab="inspector" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Repo Inspector</button>
       <button data-tab="repos" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">NBA Repos (6)</button>
+      <button data-tab="learning" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-transparent text-[var(--warning)] hover:text-[var(--foreground)] cursor-pointer">Learning (<span id="learnCountTab">0</span>)</button>
       <button data-tab="oddsapi" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-transparent text-[var(--success)] hover:text-[var(--foreground)] cursor-pointer">● Live FanDuel Sync</button>
     </nav>
 
@@ -173,6 +174,14 @@
               <label class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] cursor-pointer">
                 <input id="diverseProps" type="checkbox" checked class="accent-[var(--primary)] w-4 h-4" />
                 Diverse props (1 per type)
+              </label>
+              <label class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] cursor-pointer">
+                <input id="useLearning" type="checkbox" checked class="accent-[var(--warning)] w-4 h-4" />
+                Use Learned Memory <span id="learnStatusPill" class="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] font-mono text-[var(--warning)]">—</span>
+              </label>
+              <label class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] cursor-pointer">
+                <input id="autoLogTop" type="checkbox" class="accent-[var(--primary)] w-4 h-4" />
+                Auto-log #1 on Generate
               </label>
               <label class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] cursor-pointer">
                 <input id="liveOnlyFilter" type="checkbox" class="accent-[var(--primary)] w-4 h-4" />
@@ -380,6 +389,95 @@
         </p>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="reposGrid"></div>
+    </section>
+
+    <!-- TAB 6: SELF-LEARNING MEMORY & CALIBRATION -->
+    <section id="tab-learning" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold">Self-Learning Memory &amp; Calibration Engine</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+              Remembers every leg you log from slips or Best-by-Prop. As you grade outcomes (<strong>Hit / Miss / Push</strong> or enter the actual box-score stat), it applies shrunk <strong>Bayesian residual adjustments</strong> (<code>actual − rawBaseP</code>) by prop+direction, player, small sample, B2B context, and global intercept — automatically shifting future picks toward what actually hits.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="exportLearnBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">Export Memory</button>
+            <label class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">
+              Import Memory
+              <input id="importLearnInput" type="file" accept="application/json" class="hidden" />
+            </label>
+            <button id="clearLearnBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--error)] hover:text-[var(--error)] cursor-pointer">Clear History</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="learnKpiGrid">
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <div class="text-xs uppercase font-semibold text-[var(--muted-foreground)]">Logged Legs</div>
+            <div id="lkTotal" class="text-2xl font-bold mt-1">0</div>
+            <div id="lkSplit" class="text-xs text-[var(--muted-foreground)]">0 graded · 0 pending</div>
+          </div>
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <div class="text-xs uppercase font-semibold text-[var(--muted-foreground)]">Hit Rate vs Pred</div>
+            <div id="lkHitRate" class="text-2xl font-bold mt-1">—</div>
+            <div id="lkCalGap" class="text-xs text-[var(--muted-foreground)]">Gap: —</div>
+          </div>
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <div class="text-xs uppercase font-semibold text-[var(--muted-foreground)]">Brier Score</div>
+            <div id="lkBrier" class="text-2xl font-bold mt-1">—</div>
+            <div class="text-xs text-[var(--muted-foreground)]">&lt;0.20 sharp · 0.25 coin flip</div>
+          </div>
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <div class="text-xs uppercase font-semibold text-[var(--muted-foreground)]">Flat-1u ROI</div>
+            <div id="lkRoi" class="text-2xl font-bold mt-1">—</div>
+            <div id="lkUnits" class="text-xs text-[var(--muted-foreground)]">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- What the Bot Has Learned -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold">Learned Prop Adjustments (K=10 shrinkage)</h3>
+            <span id="lkGlobalBadge" class="text-xs font-mono text-[var(--muted-foreground)]">Global Δ: 0.0%</span>
+          </div>
+          <div id="learnPropTable" class="space-y-1.5 text-xs"></div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+          <h3 class="text-sm font-bold">Learned Player &amp; Context Adjustments</h3>
+          <div id="learnCtxBox" class="flex flex-wrap gap-2 text-xs pb-2 border-b border-[var(--border)]"></div>
+          <div id="learnPlayerTable" class="space-y-1.5 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Pending / Grading History Log -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold">Logged Legs History — Grade Results to Teach the Bot</h3>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <button data-lfilter="ALL" class="lfilter-btn px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">All</button>
+            <button data-lfilter="PENDING" class="lfilter-btn px-2.5 py-1 rounded bg-[var(--background)] border border-[var(--border)] cursor-pointer">Pending</button>
+            <button data-lfilter="HIT" class="lfilter-btn px-2.5 py-1 rounded bg-[var(--background)] border border-[var(--border)] cursor-pointer">Hits</button>
+            <button data-lfilter="MISS" class="lfilter-btn px-2.5 py-1 rounded bg-[var(--background)] border border-[var(--border)] cursor-pointer">Misses</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse min-w-[740px]">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase">
+                <th class="py-2 pr-2">Date / Game</th>
+                <th class="py-2 pr-2">Selection</th>
+                <th class="py-2 pr-2">Odds</th>
+                <th class="py-2 pr-2">Base P</th>
+                <th class="py-2 pr-2">Actual</th>
+                <th class="py-2 pr-2">Grade</th>
+                <th class="py-2">Del</th>
+              </tr>
+            </thead>
+            <tbody id="learnHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <!-- TAB 5: LIVE FANDUEL SYNC -->
@@ -800,6 +898,157 @@
     }
 
     // =========================================================================
+    // SELF-LEARNING MEMORY & BAYESIAN CALIBRATION ENGINE (Separate localStorage)
+    // =========================================================================
+    const MEMORY_KEY = "nba_parlay_studio_memory_v1";
+    const SEED_HISTORY = [
+      { id:"seed_1", ts:1798761600000, date:"2026-12-31", game:"SAS @ CHA", player:"Victor Wembanyama", prop:"points", dir:"OVER", line:25, odds:-240, rawPredP:0.86, modelTag:"ln(σ)", cleanTotal:11, isB2B:false, outcome:"HIT", actualVal:31, source:"seed_dec31" },
+      { id:"seed_2", ts:1798761601000, date:"2026-12-31", game:"SAS @ CHA", player:"Victor Wembanyama", prop:"rebounds", dir:"OVER", line:10, odds:-280, rawPredP:0.78, modelTag:"ln(σ)", cleanTotal:11, isB2B:false, outcome:"HIT", actualVal:13, source:"seed_dec31" },
+      { id:"seed_3", ts:1798761602000, date:"2026-12-31", game:"SAS @ CHA", player:"Victor Wembanyama", prop:"blocks", dir:"OVER", line:2, odds:-225, rawPredP:0.77, modelTag:"Poisson", cleanTotal:12, isB2B:false, outcome:"HIT", actualVal:4, source:"seed_dec31" },
+      { id:"seed_4", ts:1798761603000, date:"2026-12-31", game:"SAS @ CHA", player:"Victor Wembanyama", prop:"threes", dir:"OVER", line:1, odds:-400, rawPredP:0.85, modelTag:"Poisson", cleanTotal:11, isB2B:false, outcome:"HIT", actualVal:3, source:"seed_dec31" },
+      { id:"seed_5", ts:1798761604000, date:"2026-12-31", game:"SAS @ CHA", player:"Victor Wembanyama", prop:"blocks_steals", dir:"OVER", line:3, odds:-210, rawPredP:0.76, modelTag:"Poisson", cleanTotal:11, isB2B:false, outcome:"HIT", actualVal:5, source:"seed_dec31" },
+      { id:"seed_6", ts:1798761605000, date:"2026-12-31", game:"SAS @ CHA", player:"Victor Wembanyama", prop:"double_double", dir:"OVER", line:1, odds:-290, rawPredP:0.77, modelTag:"Binary", cleanTotal:11, isB2B:false, outcome:"HIT", actualVal:1, source:"seed_dec31" },
+      { id:"seed_7", ts:1798761606000, date:"2026-12-31", game:"SAS @ CHA", player:"Dylan Harper", prop:"threes", dir:"OVER", line:2, odds:180, rawPredP:0.32, modelTag:"Poisson", cleanTotal:12, isB2B:false, outcome:"MISS", actualVal:0, source:"seed_dec31" }
+    ];
+    let learnFilter = "ALL";
+    let learnModel = { n:0, globalDelta:0, propMap:new Map(), playerMap:new Map(), smallSampleDelta:0, b2bDelta:0, brier:null, hitRate:null, avgPred:null, roi:null, netUnits:0, pending:0, smallN:0, b2bN:0 };
+    let learnHistory = loadLearnHistory();
+
+    function loadLearnHistory() {
+      try {
+        const raw = localStorage.getItem(MEMORY_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (_) {}
+      return structuredClone(SEED_HISTORY);
+    }
+    function saveLearnHistory() {
+      try { localStorage.setItem(MEMORY_KEY, JSON.stringify(learnHistory)); } catch (_) {}
+    }
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+    function recomputeLearnModel() {
+      const graded = learnHistory.filter(h => h.outcome === "HIT" || h.outcome === "MISS");
+      const pending = learnHistory.filter(h => h.outcome === "PENDING").length;
+      const propBuckets = new Map();
+      const playerBuckets = new Map();
+      let sumRes = 0, sumP = 0, sumY = 0, sumBrier = 0, netUnits = 0;
+      let smallRes = 0, smallN = 0, b2bRes = 0, b2bN = 0;
+
+      for (const h of graded) {
+        const y = h.outcome === "HIT" ? 1 : 0;
+        const p = clamp(Number(h.rawPredP) || 0.5, 0.05, 0.95);
+        const res = y - p; // Positive = model underestimated; Negative = overestimated
+        sumRes += res; sumP += p; sumY += y;
+        sumBrier += (p - y) * (p - y);
+        netUnits += y === 1 ? (amToDec(h.odds) - 1) : -1;
+
+        const pKey = `${h.prop}|${h.dir}`;
+        const pb = propBuckets.get(pKey) || { n:0, hits:0, sumRes:0, sumP:0 };
+        pb.n++; pb.hits += y; pb.sumRes += res; pb.sumP += p;
+        propBuckets.set(pKey, pb);
+
+        const plKey = String(h.player || "").toLowerCase();
+        const plb = playerBuckets.get(plKey) || { name:h.player, n:0, hits:0, sumRes:0, sumP:0 };
+        plb.n++; plb.hits += y; plb.sumRes += res; plb.sumP += p;
+        playerBuckets.set(plKey, plb);
+
+        if (h.cleanTotal != null && h.cleanTotal > 0 && h.cleanTotal <= 3) { smallRes += res; smallN++; }
+        if (h.isB2B) { b2bRes += res; b2bN++; }
+      }
+
+      const n = graded.length;
+      // Beta-Binomial shrinkage (prevents overfitting on 1-2 lucky/unlucky games)
+      const globalDelta = n > 0 ? clamp(sumRes / (n + 20), -0.08, 0.08) : 0;
+      const smallSampleDelta = smallN > 0 ? clamp(smallRes / (smallN + 12), -0.10, 0.06) : 0;
+      const b2bDelta = b2bN > 0 ? clamp(b2bRes / (b2bN + 12), -0.10, 0.06) : 0;
+
+      const propMap = new Map();
+      propBuckets.forEach((b, k) => {
+        propMap.set(k, { ...b, delta: clamp(b.sumRes / (b.n + 10), -0.15, 0.15) });
+      });
+      const playerMap = new Map();
+      playerBuckets.forEach((b, k) => {
+        playerMap.set(k, { ...b, delta: clamp(b.sumRes / (b.n + 12), -0.12, 0.12) });
+      });
+
+      learnModel = {
+        n, pending, globalDelta, propMap, playerMap,
+        smallSampleDelta, smallN, b2bDelta, b2bN,
+        brier: n > 0 ? sumBrier / n : null,
+        hitRate: n > 0 ? sumY / n : null,
+        avgPred: n > 0 ? sumP / n : null,
+        roi: n > 0 ? netUnits / n : null,
+        netUnits
+      };
+    }
+
+    function getLearnedAdjustment(leg, cleanTotal) {
+      const enabled = document.getElementById("useLearning")?.checked ?? true;
+      if (!enabled || learnModel.n === 0) return { total:0, parts:[], playerRec:null, propRec:null };
+      const propRec = learnModel.propMap.get(`${leg.prop}|${leg.dir}`) || null;
+      const playerRec = learnModel.playerMap.get(String(leg.player || "").toLowerCase()) || null;
+      const isB2B = /\bb2b\b/i.test(leg.note || "");
+      const isSmall = cleanTotal > 0 && cleanTotal <= 3;
+
+      const parts = [];
+      let rawSum = learnModel.globalDelta;
+      if (Math.abs(learnModel.globalDelta) >= 0.005) parts.push(`global ${learnModel.globalDelta >= 0 ? "+" : ""}${(learnModel.globalDelta * 100).toFixed(1)}%`);
+      if (propRec) { rawSum += propRec.delta; parts.push(`${propLabel(leg.prop)} ${propRec.delta >= 0 ? "+" : ""}${(propRec.delta * 100).toFixed(1)}%`); }
+      if (playerRec) { rawSum += playerRec.delta; parts.push(`${leg.player.split(" ").slice(-1)[0]} ${playerRec.delta >= 0 ? "+" : ""}${(playerRec.delta * 100).toFixed(1)}%`); }
+      if (isSmall && learnModel.smallSampleDelta !== 0) { rawSum += learnModel.smallSampleDelta; parts.push(`small-n ${learnModel.smallSampleDelta >= 0 ? "+" : ""}${(learnModel.smallSampleDelta * 100).toFixed(1)}%`); }
+      if (isB2B && learnModel.b2bDelta !== 0) { rawSum += learnModel.b2bDelta; parts.push(`B2B ${learnModel.b2bDelta >= 0 ? "+" : ""}${(learnModel.b2bDelta * 100).toFixed(1)}%`); }
+      return { total: clamp(rawSum, -0.18, 0.14), parts, playerRec, propRec };
+    }
+
+    function logLegToMemory(leg, evalObj, source = "manual") {
+      const today = new Date().toISOString().slice(0, 10);
+      const sig = `${today}|${leg.game}|${leg.player.toLowerCase()}|${leg.prop}|${leg.dir}|${leg.line}`;
+      if (learnHistory.some(h => `${h.date}|${h.game}|${String(h.player).toLowerCase()}|${h.prop}|${h.dir}|${h.line}` === sig)) {
+        return false; // Dedupe same leg logged on same date
+      }
+      learnHistory.unshift({
+        id: "lh_" + Date.now() + "_" + Math.floor(Math.random() * 10000),
+        ts: Date.now(),
+        date: today,
+        game: leg.game,
+        player: leg.player,
+        prop: leg.prop,
+        dir: leg.dir,
+        line: leg.line,
+        odds: leg.odds,
+        rawPredP: Number((evalObj.rawBlendP ?? evalObj.blendP).toFixed(4)),
+        modelTag: evalObj.modelTag || "Model",
+        cleanTotal: evalObj.cleanTotal || 0,
+        isB2B: /\bb2b\b/i.test(leg.note || ""),
+        outcome: "PENDING",
+        actualVal: null,
+        source
+      });
+      saveLearnHistory();
+      return true;
+    }
+
+    function logSlipToMemory(legs, evalMap, source = "slip") {
+      let added = 0;
+      for (const l of legs) {
+        const e = evalMap.get(l.id) || evaluateLeg(l, Number(document.getElementById("dampSlider").value));
+        if (logLegToMemory(l, e, source)) added++;
+      }
+      recomputeLearnModel();
+      return added;
+    }
+
+    function learnBadgeHtml(e) {
+      if (!e || Math.abs(e.learnDelta || 0) < 0.008) return "";
+      const pct = (e.learnDelta * 100).toFixed(1);
+      const cls = e.learnDelta > 0 ? "text-[var(--success)]" : "text-[var(--error)]";
+      return `<span class="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] font-mono ${cls}" title="${(e.learnParts || []).join(" • ")}">Learned ${e.learnDelta > 0 ? "+" : ""}${pct}%</span>`;
+    }
+
+    // =========================================================================
     // MATH ENGINE (Exact ports of AIBall + NBA-Prop-Maker + kyleskom + SLIPPR)
     // =========================================================================
     const amToDec = a => a > 0 ? 1 + a / 100 : 1 + 100 / Math.abs(a);
@@ -853,12 +1102,16 @@
       const dec = amToDec(leg.odds);
       const implied = 1 / dec;
       if (leg.fixedProb != null && (!leg.logs || leg.logs.length === 0)) {
-        const dampP = leg.fixedProb > 0.65 ? Math.min(0.92, 0.65 + (leg.fixedProb - 0.65) * dampFactor) : leg.fixedProb;
+        const rawBlendP = leg.fixedProb;
+        const lrn = getLearnedAdjustment(leg, 0);
+        const blendP = clamp(rawBlendP + lrn.total, 0.03, 0.98);
+        const dampP = blendP > 0.65 ? Math.min(0.92, 0.65 + (blendP - 0.65) * dampFactor) : blendP;
         return {
           dec, implied, rawAvg: leg.season || 0, cleanAvg: leg.season || 0,
-          fitSD: 0, fitZ: leg.fixedProb, empClean: leg.fixedProb, blendP: leg.fixedProb,
-          dampP, edge: leg.fixedProb - implied, cleanHits: 0, cleanTotal: 0,
-          exactCliffs: 0, excludedCount: 0, wts: [], modelTag: BINARY_PROPS.has(leg.prop) ? "Binary" : "Implied"
+          fitSD: 0, fitZ: rawBlendP, empClean: rawBlendP, rawBlendP, blendP,
+          dampP, edge: blendP - implied, cleanHits: 0, cleanTotal: 0,
+          exactCliffs: 0, excludedCount: 0, wts: [], modelTag: BINARY_PROPS.has(leg.prop) ? "Binary" : "Implied",
+          learnDelta: lrn.total, learnParts: lrn.parts, learnPlayerRec: lrn.playerRec, learnPropRec: lrn.propRec
         };
       }
       const logs = Array.isArray(leg.logs) ? leg.logs : [];
@@ -905,12 +1158,15 @@
       const wEmp = BINARY_PROPS.has(leg.prop)
         ? Math.min(0.65, 0.65 * (logs.length / 12))
         : Math.min(0.70, 0.70 * (logs.length / 15));
-      const blendP = Math.min(0.99, Math.max(0.05, wEmp * empClean + (1 - wEmp) * fitZ));
+      const rawBlendP = Math.min(0.99, Math.max(0.05, wEmp * empClean + (1 - wEmp) * fitZ));
+      const lrn = getLearnedAdjustment(leg, cleanTotal);
+      const blendP = clamp(rawBlendP + lrn.total, 0.03, 0.98);
       const dampP = blendP > 0.65 ? Math.min(0.92, 0.65 + (blendP - 0.65) * dampFactor) : blendP;
       const exactCliffs = BINARY_PROPS.has(leg.prop) ? 0 : logs.filter(v => v === leg.line).length;
       return {
-        dec, implied, rawAvg, cleanAvg, fitSD, fitZ, empClean, blendP, dampP,
-        edge: blendP - implied, cleanHits, cleanTotal, exactCliffs, excludedCount, wts, modelTag
+        dec, implied, rawAvg, cleanAvg, fitSD, fitZ, empClean, rawBlendP, blendP, dampP,
+        edge: blendP - implied, cleanHits, cleanTotal, exactCliffs, excludedCount, wts, modelTag,
+        learnDelta: lrn.total, learnParts: lrn.parts, learnPlayerRec: lrn.playerRec, learnPropRec: lrn.propRec
       };
     }
 
@@ -977,12 +1233,20 @@
     // RENDERING
     // =========================================================================
     function renderAll() {
+      recomputeLearnModel();
       document.getElementById("slateCountTab").textContent = appState.legs.length;
+      document.getElementById("learnCountTab").textContent = `${learnModel.n}/${learnHistory.length}`;
+      const pill = document.getElementById("learnStatusPill");
+      if (pill) {
+        const useL = document.getElementById("useLearning")?.checked ?? true;
+        pill.textContent = useL ? `${learnModel.n} graded · ${learnModel.globalDelta >= 0 ? "+" : ""}${(learnModel.globalDelta * 100).toFixed(1)}%` : "OFF";
+      }
       document.getElementById("slateMeta").textContent = appState.meta || "Custom Slate";
       renderBuilder();
       renderSlateTable();
       renderInspector();
       renderRepos();
+      renderLearning();
     }
 
     // =========================================================================
@@ -1000,6 +1264,8 @@
       if (l.prop === "threes" && l.dir === "OVER") reasons.push(`3PM under-skew 53.2%`);
       if (l.prop === "game_total" || l.prop === "team_spread") reasons.push(`~50/50 market`);
       if (e.excludedCount > 0) reasons.push(`${e.excludedCount} blowout excl.`);
+      if (e.learnPlayerRec && e.learnPlayerRec.delta <= -0.015) reasons.push(`history ${e.learnPlayerRec.hits}/${e.learnPlayerRec.n} (${(e.learnPlayerRec.delta * 100).toFixed(1)}%)`);
+      if (e.learnPropRec && e.learnPropRec.delta <= -0.015) reasons.push(`${propLabel(l.prop)} cal ${(e.learnPropRec.delta * 100).toFixed(1)}%`);
       return reasons;
     }
 
@@ -1197,6 +1463,7 @@
                 ${customSlipOrigDec ? `<span class="text-xs font-mono text-[var(--muted-foreground)]">vs orig ${customSlipOrigDec.toFixed(2)}×</span>` : ""}
               </div>
               <div class="flex gap-1.5">
+                <button id="logCustomSlipBtn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-[var(--warning)] text-[var(--warning)] cursor-pointer">Log Slip</button>
                 <button id="copyCustomSlipBtn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">Copy Slip</button>
                 <button id="clearCustomSlipBtn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">Clear</button>
               </div>
@@ -1226,6 +1493,11 @@
               }).join("")}
             </div>
           `;
+          document.getElementById("logCustomSlipBtn").onclick = e => {
+            const added = logSlipToMemory(cLegs, allEval, "custom_slip");
+            e.target.textContent = added ? `Logged +${added}` : "Already Logged";
+            setTimeout(() => { renderAll(); }, 650);
+          };
           document.getElementById("copyCustomSlipBtn").onclick = e => {
             navigator.clipboard?.writeText(copyTxt);
             e.target.textContent = "Copied!";
@@ -1334,6 +1606,7 @@
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-bold text-[var(--primary)]">${propLabel(l.prop)}</span>
                 <span class="font-mono text-[var(--muted-foreground)]">${e.modelTag}</span>
+                ${learnBadgeHtml(e)}
               </div>
               <div class="font-bold mt-1">${legTitle(l)}</div>
               <div class="text-[var(--muted-foreground)]">${fmtAm(l.odds)} · ${l.game} ${e.cleanTotal ? `· ${e.cleanHits}/${e.cleanTotal} clean` : ""}</div>
@@ -1343,12 +1616,21 @@
           <div class="flex items-center justify-between gap-1.5 pt-1 border-t border-[var(--border)]">
             <span class="font-mono ${e.edge >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">Edge ${e.edge >= 0 ? "+" : ""}${(e.edge * 100).toFixed(1)}%</span>
             <div class="flex gap-1">
+              <button data-board-track="${l.id}" class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] text-[var(--primary)] font-semibold cursor-pointer" title="Log leg to Learning Memory">Track</button>
               <button data-board-swap="${l.id}" class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] hover:border-[var(--warning)] text-[var(--warning)] font-semibold cursor-pointer">Swap → 2</button>
               <button data-board-ban="${l.id}" class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] hover:border-[var(--error)] text-[var(--error)] font-semibold cursor-pointer" title="Ban leg">✕</button>
             </div>
           </div>
         </div>
       `).join("") : `<div class="col-span-full text-xs text-[var(--muted-foreground)]">No eligible legs match the selected prop chips.</div>`;
+      boardEl.querySelectorAll("[data-board-track]").forEach(btn => btn.onclick = () => {
+        const found = appState.legs.find(x => x.id === btn.dataset.boardTrack);
+        if (found) {
+          const ok = logLegToMemory(found, evalMap.get(found.id), "prop_board");
+          btn.textContent = ok ? "Saved" : "Logged";
+          setTimeout(() => renderAll(), 450);
+        }
+      });
       boardEl.querySelectorAll("[data-board-swap]").forEach(btn => btn.onclick = () => {
         swapState = { removedId: btn.dataset.boardSwap, baseSlipIds: null, baseSlipOrigDec: null };
         renderAll();
@@ -1446,7 +1728,10 @@
                 <span class="text-lg font-bold">${s.sgpDec.toFixed(2)}×</span>
                 <span class="text-xs font-mono text-[var(--muted-foreground)]">(${fmtAm(s.sgpAm)} · raw ${s.rawDec.toFixed(2)}× · corr ${s.corrUsed.toFixed(2)}×)</span>
               </div>
-              <button class="copy-slip-btn px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer" data-copy="${encodeURIComponent(copyTxt)}">Copy Slip</button>
+              <div class="flex gap-1.5">
+                <button class="log-slip-btn px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-[var(--warning)] text-[var(--warning)] cursor-pointer" data-log-idx="${idx}">Log Slip</button>
+                <button class="copy-slip-btn px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer" data-copy="${encodeURIComponent(copyTxt)}">Copy Slip</button>
+              </div>
             </div>
             <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--muted-foreground)]">
               <span>Wager <strong class="text-[var(--foreground)]">$${wager.toFixed(2)}</strong> → <strong class="text-[var(--foreground)]">$${pay.toFixed(2)}</strong> (+$${prof.toFixed(2)})</span>
@@ -1465,6 +1750,7 @@
                       <span class="text-xs text-[var(--muted-foreground)] ml-1.5">${fmtAm(l.odds)} · ${l.game}</span>
                       ${e.excludedCount ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--warning)]">${e.excludedCount} blowout excl.</span>` : ""}
                       ${l.prop === "threes" && l.dir === "OVER" ? `<span class="ml-1.5 text-xs text-[var(--error)]">3PM under-skew ${skew}%</span>` : ""}
+                      ${learnBadgeHtml(e)}
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5 text-xs font-mono text-[var(--muted-foreground)]">
                       <span>${e.cleanTotal ? `${e.cleanHits}/${e.cleanTotal} clean` : "Model"} · <strong class="text-[var(--foreground)]">${(e.dampP * 100).toFixed(0)}%</strong></span>
@@ -1479,6 +1765,15 @@
         `;
       }).join("");
 
+      cont.querySelectorAll(".log-slip-btn").forEach(btn => {
+        btn.onclick = () => {
+          const s = slips[Number(btn.dataset.logIdx)];
+          if (!s) return;
+          const added = logSlipToMemory(s.combo, evalMap, `slip_${Number(btn.dataset.logIdx) + 1}`);
+          btn.textContent = added ? `Logged +${added}` : "Already Logged";
+          setTimeout(() => renderAll(), 550);
+        };
+      });
       cont.querySelectorAll(".copy-slip-btn").forEach(btn => {
         btn.onclick = () => {
           navigator.clipboard?.writeText(decodeURIComponent(btn.dataset.copy));
@@ -1487,6 +1782,7 @@
         };
       });
       renderSwapAndDoubtUI(eligible, evalMap, wager, bankroll, corrSlider, slips);
+      return slips;
     }
 
     function renderCurve(avgP, activeN) {
@@ -1594,6 +1890,106 @@
       }).join("");
     }
 
+    function renderLearning() {
+      const m = learnModel;
+      document.getElementById("lkTotal").textContent = learnHistory.length;
+      document.getElementById("lkSplit").textContent = `${m.n} graded · ${m.pending} pending`;
+      if (m.n > 0) {
+        document.getElementById("lkHitRate").textContent = `${(m.hitRate * 100).toFixed(1)}%`;
+        const gap = (m.hitRate - m.avgPred) * 100;
+        document.getElementById("lkCalGap").textContent = `Pred ${(m.avgPred * 100).toFixed(1)}% (Gap ${gap >= 0 ? "+" : ""}${gap.toFixed(1)}%)`;
+        document.getElementById("lkBrier").textContent = m.brier.toFixed(3);
+        document.getElementById("lkBrier").className = `text-2xl font-bold mt-1 ${m.brier < 0.20 ? "text-[var(--success)]" : m.brier < 0.25 ? "text-[var(--warning)]" : "text-[var(--error)]"}`;
+        document.getElementById("lkRoi").textContent = `${m.roi >= 0 ? "+" : ""}${(m.roi * 100).toFixed(1)}%`;
+        document.getElementById("lkRoi").className = `text-2xl font-bold mt-1 ${m.roi >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}`;
+        document.getElementById("lkUnits").textContent = `${m.netUnits >= 0 ? "+" : ""}${m.netUnits.toFixed(2)}u net across ${m.n} legs`;
+      } else {
+        document.getElementById("lkHitRate").textContent = "—";
+        document.getElementById("lkCalGap").textContent = "Grade legs below to train";
+        document.getElementById("lkBrier").textContent = "—";
+        document.getElementById("lkBrier").className = "text-2xl font-bold mt-1";
+        document.getElementById("lkRoi").textContent = "—";
+        document.getElementById("lkRoi").className = "text-2xl font-bold mt-1";
+        document.getElementById("lkUnits").textContent = "—";
+      }
+      document.getElementById("lkGlobalBadge").textContent = `Global Δ: ${m.globalDelta >= 0 ? "+" : ""}${(m.globalDelta * 100).toFixed(1)}%`;
+
+      // Prop table
+      const pRows = [...m.propMap.entries()].sort((a, b) => Math.abs(b[1].delta) - Math.abs(a[1].delta));
+      document.getElementById("learnPropTable").innerHTML = pRows.length ? pRows.map(([k, v]) => {
+        const [prop, dir] = k.split("|");
+        const conf = v.n >= 8 ? "Strong" : v.n >= 3 ? "Active" : "Warming up";
+        const cls = v.delta >= 0 ? "text-[var(--success)]" : "text-[var(--error)]";
+        return `<div class="p-2 rounded bg-[var(--background)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+          <span><strong>${propLabel(prop)} ${dir}</strong> <span class="text-[var(--muted-foreground)]">(${v.hits}/${v.n} · avg pred ${((v.sumP / v.n) * 100).toFixed(0)}% · ${conf})</span></span>
+          <span class="font-mono font-bold ${cls}">${v.delta >= 0 ? "+" : ""}${(v.delta * 100).toFixed(1)}%</span>
+        </div>`;
+      }).join("") : `<div class="text-[var(--muted-foreground)]">No graded prop results yet. Log slips from Builder and mark Hit/Miss!</div>`;
+
+      // Context chips
+      document.getElementById("learnCtxBox").innerHTML = `
+        <span class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)]">Small-sample (≤3): <strong class="font-mono">${m.smallSampleDelta >= 0 ? "+" : ""}${(m.smallSampleDelta * 100).toFixed(1)}%</strong> (${m.smallN}g)</span>
+        <span class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)]">B2B Games: <strong class="font-mono">${m.b2bDelta >= 0 ? "+" : ""}${(m.b2bDelta * 100).toFixed(1)}%</strong> (${m.b2bN}g)</span>
+      `;
+
+      // Player table
+      const plRows = [...m.playerMap.values()].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 12);
+      document.getElementById("learnPlayerTable").innerHTML = plRows.length ? plRows.map(v => {
+        const cls = v.delta >= 0 ? "text-[var(--success)]" : "text-[var(--error)]";
+        return `<div class="p-2 rounded bg-[var(--background)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+          <span><strong>${v.name}</strong> <span class="text-[var(--muted-foreground)]">(${v.hits}/${v.n} · avg pred ${((v.sumP / v.n) * 100).toFixed(0)}%)</span></span>
+          <span class="font-mono font-bold ${cls}">${v.delta >= 0 ? "+" : ""}${(v.delta * 100).toFixed(1)}%</span>
+        </div>`;
+      }).join("") : `<div class="text-[var(--muted-foreground)]">No graded player history yet.</div>`;
+
+      // History log table
+      const rows = learnHistory.filter(h => learnFilter === "ALL" || h.outcome === learnFilter);
+      const tbody = document.getElementById("learnHistoryBody");
+      tbody.innerHTML = rows.length ? rows.map(h => {
+        const srcBadge = h.source === "seed_dec31" ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">Ver. Dec 31</span>` : "";
+        const gradeCls = h.outcome === "HIT" ? "text-[var(--success)] font-bold" : h.outcome === "MISS" ? "text-[var(--error)] font-bold" : "text-[var(--warning)]";
+        return `<tr class="border-b border-[var(--border)]">
+          <td class="py-2 pr-2 whitespace-nowrap"><div class="font-mono">${h.date}</div><div class="text-[var(--muted-foreground)]">${h.game}</div></td>
+          <td class="py-2 pr-2"><span class="font-semibold">${legTitle(h)}</span>${srcBadge}${h.isB2B ? `<span class="ml-1 text-[var(--warning)]">B2B</span>` : ""}</td>
+          <td class="py-2 pr-2 font-mono">${fmtAm(h.odds)}</td>
+          <td class="py-2 pr-2 font-mono">${((h.rawPredP || 0) * 100).toFixed(0)}%</td>
+          <td class="py-2 pr-2"><input type="number" step="0.5" value="${h.actualVal ?? ""}" data-lactual="${h.id}" placeholder="stat" class="w-16 px-1.5 py-1 rounded bg-[var(--background)] border border-[var(--border)] font-mono text-xs text-right" /></td>
+          <td class="py-2 pr-2">
+            <div class="flex flex-wrap gap-1 items-center">
+              <button data-lgrade="HIT" data-lid="${h.id}" class="px-2 py-0.5 rounded border cursor-pointer ${h.outcome === "HIT" ? "bg-[var(--success)] text-[var(--primary-foreground)] border-[var(--success)] font-bold" : "bg-[var(--background)] border-[var(--border)] hover:border-[var(--success)]"}">Hit</button>
+              <button data-lgrade="MISS" data-lid="${h.id}" class="px-2 py-0.5 rounded border cursor-pointer ${h.outcome === "MISS" ? "bg-[var(--error)] text-[var(--primary-foreground)] border-[var(--error)] font-bold" : "bg-[var(--background)] border-[var(--border)] hover:border-[var(--error)]"}">Miss</button>
+              <button data-lgrade="PUSH" data-lid="${h.id}" class="px-1.5 py-0.5 rounded border cursor-pointer ${h.outcome === "PUSH" ? "bg-[var(--warning)] text-[var(--primary-foreground)] border-[var(--warning)] font-bold" : "bg-[var(--background)] border-[var(--border)]"}">P</button>
+              <button data-lgrade="VOID" data-lid="${h.id}" class="px-1.5 py-0.5 rounded border cursor-pointer ${h.outcome === "VOID" ? "bg-[var(--muted-foreground)] text-[var(--primary-foreground)] border-[var(--muted-foreground)]" : "bg-[var(--background)] border-[var(--border)]"}">V</button>
+              ${h.outcome !== "PENDING" ? `<span class="text-xs ${gradeCls}">${h.outcome}</span>` : ""}
+            </div>
+          </td>
+          <td class="py-2"><button data-ldel="${h.id}" class="text-[var(--muted-foreground)] hover:text-[var(--error)] font-bold cursor-pointer">×</button></td>
+        </tr>`;
+      }).join("") : `<tr><td colspan="7" class="py-6 text-center text-[var(--muted-foreground)]">No logged legs in this view yet. Click <strong>Log Slip</strong> on any generated slip or <strong>Track</strong> on the Best-by-Prop board.</td></tr>`;
+
+      tbody.querySelectorAll("[data-lgrade]").forEach(btn => btn.onclick = () => {
+        const rec = learnHistory.find(x => x.id === btn.dataset.lid);
+        if (rec) { rec.outcome = btn.dataset.lgrade; saveLearnHistory(); renderAll(); }
+      });
+      tbody.querySelectorAll("[data-lactual]").forEach(inp => inp.onchange = () => {
+        const rec = learnHistory.find(x => x.id === inp.dataset.lactual);
+        if (!rec || inp.value === "") return;
+        const val = Number(inp.value);
+        if (Number.isNaN(val)) return;
+        rec.actualVal = val;
+        if (BINARY_PROPS.has(rec.prop)) rec.outcome = val >= 1 ? "HIT" : "MISS";
+        else if (rec.dir === "OVER") rec.outcome = val >= rec.line ? "HIT" : "MISS";
+        else rec.outcome = val <= rec.line ? "HIT" : "MISS";
+        saveLearnHistory();
+        renderAll();
+      });
+      tbody.querySelectorAll("[data-ldel]").forEach(btn => btn.onclick = () => {
+        learnHistory = learnHistory.filter(x => x.id !== btn.dataset.ldel);
+        saveLearnHistory();
+        renderAll();
+      });
+    }
+
     function renderRepos() {
       document.getElementById("reposGrid").innerHTML = REPO_CATALOG.map(r => `
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1.5">
@@ -1634,9 +2030,42 @@
       }
     };
 
-    ["wager","bankroll","legCount","payoutPreset","directionFilter","strategy","dampSlider","corrSlider","exclRisky","diverseProps","liveOnlyFilter"].forEach(id => {
+    ["wager","bankroll","legCount","payoutPreset","directionFilter","strategy","dampSlider","corrSlider","exclRisky","diverseProps","useLearning","liveOnlyFilter"].forEach(id => {
       document.getElementById(id).addEventListener("input", renderAll);
     });
+    document.querySelectorAll(".lfilter-btn").forEach(btn => btn.onclick = () => {
+      learnFilter = btn.dataset.lfilter;
+      document.querySelectorAll(".lfilter-btn").forEach(b => {
+        b.className = b.dataset.lfilter === learnFilter
+          ? "lfilter-btn px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer"
+          : "lfilter-btn px-2.5 py-1 rounded bg-[var(--background)] border border-[var(--border)] cursor-pointer";
+      });
+      renderLearning();
+    });
+    document.getElementById("exportLearnBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(learnHistory, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `parlay-learning-memory-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    };
+    document.getElementById("importLearnInput").onchange = e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (Array.isArray(parsed)) { learnHistory = parsed; saveLearnHistory(); renderAll(); }
+        } catch (_) {}
+      };
+      reader.readAsText(file);
+    };
+    document.getElementById("clearLearnBtn").onclick = () => {
+      learnHistory = [];
+      saveLearnHistory();
+      renderAll();
+    };
     document.getElementById("pfPropsOnly").onclick = () => {
       selectedProps = new Set(PLAYER_PROP_SET);
       renderAll();
@@ -1656,7 +2085,15 @@
     document.getElementById("jumpLiveBtn").onclick = () => {
       document.querySelector('[data-tab="oddsapi"]')?.click();
     };
-    document.getElementById("generateBtn").onclick = renderBuilder;
+    document.getElementById("generateBtn").onclick = () => {
+      const slips = renderBuilder();
+      if (document.getElementById("autoLogTop").checked && slips && slips.length) {
+        const dampFactor = Number(document.getElementById("dampSlider").value);
+        const evalMap = new Map(slips[0].combo.map(l => [l.id, evaluateLeg(l, dampFactor)]));
+        const added = logSlipToMemory(slips[0].combo, evalMap, "auto_top1");
+        if (added) renderAll();
+      }
+    };
 
     document.getElementById("addLegBtn").onclick = () => {
       const player = document.getElementById("fPlayer").value.trim();

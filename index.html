@@ -70,15 +70,28 @@
       </div>
     </header>
 
-    <!-- Navigation Tabs -->
+    <!-- Navigation Tabs (Organized 1-7 Workflow) -->
     <nav class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1 border-b border-[var(--border)]" id="tabBar">
-      <button data-tab="builder" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-b-0 border-[var(--border)] bg-[var(--card)] text-[var(--primary)] cursor-pointer">Parlay Builder</button>
-      <button data-tab="slate" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Slate &amp; Players (<span id="slateCountTab">0</span>)</button>
-      <button data-tab="inspector" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Repo Inspector</button>
-      <button data-tab="repos" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">NBA Repos (6)</button>
-      <button data-tab="learning" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-transparent text-[var(--warning)] hover:text-[var(--foreground)] cursor-pointer">Learning (<span id="learnCountTab">0</span>)</button>
-      <button data-tab="oddsapi" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-transparent text-[var(--success)] hover:text-[var(--foreground)] cursor-pointer">● Live FanDuel Sync</button>
+      <button data-tab="builder" class="tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-b-0 border-[var(--border)] bg-[var(--card)] text-[var(--primary)] cursor-pointer">1. Builder</button>
+      <button data-tab="tracker" class="tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-transparent text-[var(--success)] hover:text-[var(--foreground)] cursor-pointer">2. $5 Tracker (<span id="paperTabBal">$5.00</span>)</button>
+      <button data-tab="slate" class="tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">3. Slate (<span id="slateCountTab">0</span>)</button>
+      <button data-tab="inspector" class="tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">4. Inspector</button>
+      <button data-tab="learning" class="tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-transparent text-[var(--warning)] hover:text-[var(--foreground)] cursor-pointer">5. Learning (<span id="learnCountTab">0</span>)</button>
+      <button data-tab="repos" class="tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">6. Repos (6)</button>
+      <button data-tab="oddsapi" class="tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">7. Live FanDuel</button>
     </nav>
+
+    <!-- Compact Workflow Guide Strip -->
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted-foreground)] px-1">
+      <span><strong class="text-[var(--foreground)]">Workflow:</strong></span>
+      <span>1. Pick/Sync NBA slate</span>
+      <span>→</span>
+      <span>2. Build diverse prop slips</span>
+      <span>→</span>
+      <span>3. Put <strong class="text-[var(--success)]">$5 fake money</strong> on Top 2 or custom legs</span>
+      <span>→</span>
+      <span>4. Grade results so <strong>Learning</strong> improves future picks</span>
+    </div>
 
     <!-- Quick Preset Loader Bar -->
     <div class="flex flex-wrap items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl px-3.5 py-2.5">
@@ -104,7 +117,7 @@
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <div>
             <label class="block text-xs text-[var(--muted-foreground)] font-semibold mb-1" for="wager">Wager ($)</label>
-            <input id="wager" type="number" min="1" step="1" value="10" class="w-full px-2.5 py-1.5 rounded-lg text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            <input id="wager" type="number" min="1" step="0.5" value="5" class="w-full px-2.5 py-1.5 rounded-lg text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
           </div>
           <div>
             <label class="block text-xs text-[var(--muted-foreground)] font-semibold mb-1" for="bankroll">Bankroll ($)</label>
@@ -391,7 +404,149 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="reposGrid"></div>
     </section>
 
-    <!-- TAB 6: SELF-LEARNING MEMORY & CALIBRATION -->
+    <!-- TAB 2: $5 FAKE-MONEY PARLAY TRACKER & TOP-2 RECOMMENDER -->
+    <section id="tab-tracker" class="tab-panel hidden space-y-4">
+      <!-- Fake Wallet KPIs -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base font-bold">$5 Fake-Money Parlay Tracker</h2>
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--success)]">Paper Money Only · Zero Real Risk</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+              Starts with <strong>$5.00 fake cash</strong>. Recommends how to split your balance across your <strong>Top 2 slips</strong>, lets you build &amp; bet your own <strong>$5 custom parlay</strong>, counts every dollar won/lost, and auto-feeds results into <strong>5. Learning</strong>.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button id="paperReload5Btn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--success)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">+ Add $5 Fake</button>
+            <button id="exportPaperBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">Export Ledger</button>
+            <label class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">
+              Import
+              <input id="importPaperInput" type="file" accept="application/json" class="hidden" />
+            </label>
+            <button id="resetPaperBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--error)] hover:text-[var(--error)] cursor-pointer">Reset to $5.00</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <div class="text-xs uppercase font-semibold text-[var(--muted-foreground)]">Cash Available</div>
+            <div id="ptCash" class="text-2xl font-bold mt-1 text-[var(--success)]">$5.00</div>
+            <div id="ptDeposited" class="text-xs text-[var(--muted-foreground)]">Deposited: $5.00 fake</div>
+          </div>
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <div class="text-xs uppercase font-semibold text-[var(--muted-foreground)]">In Play (Pending)</div>
+            <div id="ptPendingAmt" class="text-2xl font-bold mt-1">$0.00</div>
+            <div id="ptPendingCnt" class="text-xs text-[var(--muted-foreground)]">0 open slips</div>
+          </div>
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <div class="text-xs uppercase font-semibold text-[var(--muted-foreground)]">Total Account Value</div>
+            <div id="ptTotalVal" class="text-2xl font-bold mt-1">$5.00</div>
+            <div id="ptRecord" class="text-xs text-[var(--muted-foreground)]">Record: 0W – 0L – 0P</div>
+          </div>
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <div class="text-xs uppercase font-semibold text-[var(--muted-foreground)]">Net Profit / Loss</div>
+            <div id="ptNetPL" class="text-2xl font-bold mt-1">$0.00</div>
+            <div id="ptRoi" class="text-xs text-[var(--muted-foreground)]">ROI: — · Staked $0.00</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recommended Top 2 Slips + Bankroll Curve -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold">Recommended Bets: Your Top 2 Slips</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Auto-sized from your current fake cash balance and current Builder filters + Learning.</p>
+            </div>
+            <select id="ptSplitMode" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="50_50" selected>Split 50 / 50 (Top 2)</option>
+              <option value="60_40">60 / 40 (#1 Heavy)</option>
+              <option value="kelly">EV / Kelly Weighted</option>
+            </select>
+          </div>
+          <div id="ptTop2Grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          <div id="ptTop2Actions" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)] text-xs"></div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold mb-1">Fake Bankroll Equity Curve</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">Total account balance after each settled parlay vs. deposited baseline.</p>
+          </div>
+          <svg id="ptEquitySvg" viewBox="0 0 380 200" class="w-full h-auto block"></svg>
+          <div id="ptStatsFoot" class="flex flex-wrap justify-between gap-2 text-xs text-[var(--muted-foreground)] pt-2 border-t border-[var(--border)]"></div>
+        </div>
+      </div>
+
+      <!-- Make Your Own $5 Paper Parlay -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold">Make Your Own $5 Paper Parlay</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">Pick legs from the active slate (or type a custom leg), stake $5.00 fake money, and track if it profits.</p>
+          </div>
+          <span id="ptDraftCount" class="text-xs font-mono text-[var(--muted-foreground)]">0 legs selected</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- Left 2 cols: Pick legs -->
+          <div class="lg:col-span-2 space-y-2.5">
+            <div class="flex flex-wrap gap-2">
+              <select id="ptLegSelect" class="flex-1 min-w-[200px] px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></select>
+              <button id="ptAddSlateLegBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">+ Add Leg</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
+              <input id="ptCustomName" placeholder="Or custom leg (e.g. Tatum 2+ 3PM)" class="col-span-2 sm:col-span-2 px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+              <input id="ptCustomGame" placeholder="Game (e.g. BOS@UTA)" class="px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+              <input id="ptCustomOdds" type="number" step="5" placeholder="Odds (e.g. -220)" class="px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+              <button id="ptAddCustomLegBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">+ Custom</button>
+            </div>
+            <div id="ptDraftLegs" class="space-y-1.5 pt-1"></div>
+          </div>
+
+          <!-- Right col: Stake & Place Fake Bet -->
+          <div class="p-3.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-3 flex flex-col justify-between">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-[var(--muted-foreground)] uppercase">Fake Stake ($)</span>
+                <div class="flex gap-1">
+                  <button data-ptstake="1" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer">$1</button>
+                  <button data-ptstake="2.5" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer">$2.50</button>
+                  <button data-ptstake="5" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] font-bold text-[var(--primary)] cursor-pointer">$5</button>
+                </div>
+              </div>
+              <input id="ptStakeInput" type="number" min="0.25" step="0.25" value="5.00" class="w-full px-2.5 py-1.5 rounded-lg text-sm font-mono bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]" />
+              <input id="ptTicketLabel" placeholder="Label (optional, e.g. My $5 3PM+BLK)" class="w-full px-2.5 py-1.5 rounded-lg text-xs bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]" />
+              <div id="ptDraftSummary" class="space-y-1 text-xs pt-1 border-t border-[var(--border)] text-[var(--muted-foreground)]">Add 1+ legs to preview payout.</div>
+            </div>
+            <div class="space-y-1.5">
+              <button id="ptPlaceDraftBtn" class="w-full px-3 py-2 rounded-lg text-xs sm:text-sm font-bold bg-[var(--success)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">Place $5.00 Fake Bet</button>
+              <button id="ptClearDraftBtn" class="w-full px-3 py-1 rounded-lg text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">Clear Draft</button>
+              <div id="ptDraftMsg" class="text-xs text-[var(--warning)]"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tracked Paper Slips Ledger -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm sm:text-base font-bold">Tracked Fake-Money Slips Ledger</h3>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <button data-ptfilter="ALL" class="ptfilter-btn px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">All</button>
+            <button data-ptfilter="PENDING" class="ptfilter-btn px-2.5 py-1 rounded bg-[var(--background)] border border-[var(--border)] cursor-pointer">Pending</button>
+            <button data-ptfilter="WON" class="ptfilter-btn px-2.5 py-1 rounded bg-[var(--background)] border border-[var(--border)] cursor-pointer">Won</button>
+            <button data-ptfilter="LOST" class="ptfilter-btn px-2.5 py-1 rounded bg-[var(--background)] border border-[var(--border)] cursor-pointer">Lost</button>
+          </div>
+        </div>
+        <div id="ptLedgerList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: SELF-LEARNING MEMORY & CALIBRATION -->
     <section id="tab-learning" class="tab-panel hidden space-y-4">
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
         <div class="flex flex-wrap items-start justify-between gap-3">
@@ -1232,6 +1387,412 @@
     // =========================================================================
     // RENDERING
     // =========================================================================
+    // =========================================================================
+    // $5 FAKE-MONEY PARLAY TRACKER & TOP-2 RECOMMENDER (Separate localStorage)
+    // =========================================================================
+    const PAPER_KEY = "nba_parlay_studio_paper_v1";
+    const PAPER_START_BAL = 5.00;
+    let paperFilter = "ALL";
+    let paperDraftLegs = []; // [{ id, player, game, prop, dir, line, odds, title, isCustom, dampP, rawPredP }]
+    let latestSlipsCache = [];
+    let latestEvalCache = new Map();
+    let paperState = loadPaperState();
+
+    function loadPaperState() {
+      try {
+        const raw = localStorage.getItem(PAPER_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.cash === "number" && Array.isArray(parsed.slips)) return parsed;
+        }
+      } catch (_) {}
+      return { startBankroll: PAPER_START_BAL, deposited: PAPER_START_BAL, cash: PAPER_START_BAL, slips: [] };
+    }
+    function savePaperState() {
+      try { localStorage.setItem(PAPER_KEY, JSON.stringify(paperState)); } catch (_) {}
+    }
+    const fmtUsd = n => `${n < 0 ? "-" : ""}$${Math.abs(n).toFixed(2)}`;
+    const fmtSignedUsd = n => `${n >= 0 ? "+" : "-"}$${Math.abs(n).toFixed(2)}`;
+
+    function computeSlipMath(legs, corrSlider) {
+      let rawDec = 1, pDamp = 1;
+      const games = new Set();
+      for (const l of legs) {
+        const dec = amToDec(l.odds);
+        rawDec *= dec;
+        pDamp *= (l.dampP != null ? l.dampP : (1 / dec));
+        games.add(l.game || l.id);
+      }
+      const hasSameGame = games.size < legs.length;
+      const corrUsed = hasSameGame ? corrSlider : 1.0;
+      const sgpDec = Math.max(1.01, 1 + (rawDec - 1) * corrUsed);
+      const ev = pDamp * sgpDec - 1;
+      return { rawDec, sgpDec, sgpAm: decToAm(sgpDec), corrUsed, pDamp, ev };
+    }
+
+    function placePaperBet(label, legObjs, stake, corrSlider, sourceTag = "paper") {
+      const cleanStake = Math.round(Math.max(0, Number(stake) || 0) * 100) / 100;
+      if (!legObjs.length) return { ok:false, msg:"Add at least 1 leg first." };
+      if (cleanStake < 0.25) return { ok:false, msg:"Minimum fake stake is $0.25." };
+      if (cleanStake > paperState.cash + 0.001) return { ok:false, msg:`Insufficient fake cash (${fmtUsd(paperState.cash)} left). Click + Add $5 Fake or settle open slips.` };
+
+      const m = computeSlipMath(legObjs, corrSlider);
+      const payout = Math.round(cleanStake * m.sgpDec * 100) / 100;
+      const slipId = "pt_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+      const today = new Date().toISOString().slice(0, 10);
+
+      paperState.cash = Math.max(0, Math.round((paperState.cash - cleanStake) * 100) / 100);
+      paperState.slips.unshift({
+        id: slipId,
+        ts: Date.now(),
+        date: today,
+        label: label || `Parlay (${legObjs.length}L)`,
+        stake: cleanStake,
+        mult: Number(m.sgpDec.toFixed(4)),
+        amOdds: m.sgpAm,
+        corrUsed: m.corrUsed,
+        estProb: Number(m.pDamp.toFixed(4)),
+        potentialPayout: payout,
+        status: "PENDING", // PENDING | WON | LOST | PUSH | VOID
+        returned: 0,
+        profit: 0,
+        source: sourceTag,
+        legs: legObjs.map(l => ({
+          id: l.id,
+          title: l.title || legTitle(l),
+          player: l.player || l.title,
+          game: l.game || "Custom",
+          prop: l.prop || "custom",
+          dir: l.dir || "OVER",
+          line: l.line ?? 0,
+          odds: l.odds,
+          rawPredP: l.rawPredP != null ? Number(l.rawPredP.toFixed(4)) : Number((1 / amToDec(l.odds)).toFixed(4)),
+          legResult: "PENDING"
+        }))
+      });
+      savePaperState();
+
+      // Also auto-log slate legs to Learning Memory so Tracker ↔ Learning stay linked
+      for (const l of legObjs) {
+        if (!l.isCustom && l.prop && l.prop !== "custom") {
+          logLegToMemory(l, { rawBlendP: l.rawPredP ?? (1 / amToDec(l.odds)), modelTag: l.modelTag || "Model", cleanTotal: l.cleanTotal || 0 }, sourceTag);
+        }
+      }
+      recomputeLearnModel();
+      return { ok:true, msg:`Placed ${fmtUsd(cleanStake)} on ${label} (to pay ${fmtUsd(payout)}).` };
+    }
+
+    function settlePaperSlip(slipId, newStatus) {
+      const s = paperState.slips.find(x => x.id === slipId);
+      if (!s) return;
+      // Refund any previous settlement payout before applying new status
+      if (s.status === "WON" || s.status === "PUSH" || s.status === "VOID") {
+        paperState.cash = Math.round((paperState.cash - s.returned) * 100) / 100;
+      } else if (s.status === "PENDING") {
+        // Stake was already deducted on placement
+      }
+      s.status = newStatus;
+      if (newStatus === "WON") {
+        s.returned = s.potentialPayout;
+        s.profit = Math.round((s.returned - s.stake) * 100) / 100;
+        paperState.cash = Math.round((paperState.cash + s.returned) * 100) / 100;
+        // Auto-grade every leg in slip as HIT inside Learning Memory
+        s.legs.forEach(lg => { lg.legResult = "HIT"; syncLegGradeToLearning(s.date, lg, "HIT"); });
+      } else if (newStatus === "LOST") {
+        s.returned = 0;
+        s.profit = Math.round((-s.stake) * 100) / 100;
+      } else if (newStatus === "PUSH" || newStatus === "VOID") {
+        s.returned = s.stake;
+        s.profit = 0;
+        paperState.cash = Math.round((paperState.cash + s.returned) * 100) / 100;
+        if (newStatus === "PUSH") s.legs.forEach(lg => { lg.legResult = "PUSH"; syncLegGradeToLearning(s.date, lg, "PUSH"); });
+        if (newStatus === "VOID") s.legs.forEach(lg => { lg.legResult = "VOID"; syncLegGradeToLearning(s.date, lg, "VOID"); });
+      } else {
+        // Back to PENDING
+        s.returned = 0;
+        s.profit = 0;
+      }
+      savePaperState();
+      saveLearnHistory();
+      renderAll();
+    }
+
+    function syncLegGradeToLearning(date, lg, outcome) {
+      if (!lg.player || !lg.prop || lg.prop === "custom") return;
+      const match = learnHistory.find(h =>
+        h.date === date &&
+        h.game === lg.game &&
+        String(h.player).toLowerCase() === String(lg.player).toLowerCase() &&
+        h.prop === lg.prop &&
+        h.dir === lg.dir &&
+        Number(h.line) === Number(lg.line)
+      );
+      if (match) match.outcome = outcome;
+    }
+
+    function renderPaperEquityCurve() {
+      const svg = document.getElementById("ptEquitySvg");
+      if (!svg) return;
+      const W = 380, H = 200, pL = 46, pR = 14, pT = 16, pB = 28;
+      const settled = [...paperState.slips].filter(s => s.status !== "PENDING").reverse();
+      let bal = paperState.deposited;
+      const points = [{ idx:0, val:paperState.deposited }];
+      let running = paperState.deposited;
+      settled.forEach((s, i) => { running = Math.round((running + s.profit) * 100) / 100; points.push({ idx: i + 1, val: running }); });
+
+      const vals = points.map(p => p.val);
+      const minV = Math.min(...vals, paperState.deposited * 0.5, 0);
+      const maxV = Math.max(...vals, paperState.deposited * 1.6, 8);
+      const spanV = Math.max(2, maxV - minV);
+      const maxI = Math.max(1, points.length - 1);
+      const xS = i => pL + (i / maxI) * (W - pL - pR);
+      const yS = v => pT + (1 - (v - minV) / spanV) * (H - pT - pB);
+
+      let grid = "";
+      [0, 0.5, 1].forEach(f => {
+        const v = minV + spanV * f;
+        const y = yS(v);
+        grid += `<line x1="${pL}" y1="${y}" x2="${W - pR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3,3" />`;
+        grid += `<text x="${pL - 6}" y="${y + 4}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">$${v.toFixed(0)}</text>`;
+      });
+      const baseY = yS(paperState.deposited);
+      grid += `<line x1="${pL}" y1="${baseY}" x2="${W - pR}" y2="${baseY}" stroke="var(--warning)" stroke-dasharray="4,4" opacity="0.7" />`;
+      const poly = points.map(p => `${xS(p.idx)},${yS(p.val)}`).join(" ");
+      const last = points[points.length - 1];
+      const lineCol = last.val >= paperState.deposited ? "var(--success)" : "var(--error)";
+      svg.innerHTML = `
+        ${grid}
+        ${points.length > 1 ? `<polyline fill="none" stroke="${lineCol}" stroke-width="3" points="${poly}" />` : ""}
+        <circle cx="${xS(last.idx)}" cy="${yS(last.val)}" r="5" fill="${lineCol}" />
+        <text x="${Math.min(W - 64, xS(last.idx) + 8)}" y="${Math.max(16, yS(last.val) - 8)}" font-size="12" font-weight="700" fill="var(--foreground)">${fmtUsd(last.val)}</text>
+      `;
+    }
+
+    function sendSlipToTracker(slipLegs, evalMap, label, stakeOverride = null) {
+      const mapped = slipLegs.map(l => {
+        const e = evalMap.get(l.id) || evaluateLeg(l, Number(document.getElementById("dampSlider").value));
+        return {
+          id: l.id, title: legTitle(l), player: l.player, game: l.game, prop: l.prop,
+          dir: l.dir, line: l.line, odds: l.odds, dampP: e.dampP, rawPredP: e.rawBlendP,
+          modelTag: e.modelTag, cleanTotal: e.cleanTotal, isCustom: false
+        };
+      });
+      paperDraftLegs = mapped;
+      document.getElementById("ptTicketLabel").value = label || "";
+      if (stakeOverride != null) document.getElementById("ptStakeInput").value = stakeOverride.toFixed(2);
+      document.querySelector('[data-tab="tracker"]')?.click();
+      renderPaperTracker();
+    }
+
+    function renderPaperTracker() {
+      const corrSlider = Number(document.getElementById("corrSlider").value);
+      const pendingSlips = paperState.slips.filter(s => s.status === "PENDING");
+      const settledSlips = paperState.slips.filter(s => s.status !== "PENDING");
+      const inPlay = pendingSlips.reduce((a, s) => a + s.stake, 0);
+      const totalVal = Math.round((paperState.cash + inPlay) * 100) / 100;
+      const netPL = Math.round((totalVal - paperState.deposited) * 100) / 100;
+      const stakedSettled = settledSlips.reduce((a, s) => a + (s.status === "VOID" ? 0 : s.stake), 0);
+      const won = settledSlips.filter(s => s.status === "WON").length;
+      const lost = settledSlips.filter(s => s.status === "LOST").length;
+      const pushed = settledSlips.filter(s => s.status === "PUSH").length;
+      const bestWin = settledSlips.reduce((m, s) => Math.max(m, s.profit), 0);
+
+      document.getElementById("paperTabBal").textContent = fmtUsd(paperState.cash);
+      document.getElementById("ptCash").textContent = fmtUsd(paperState.cash);
+      document.getElementById("ptCash").className = `text-2xl font-bold mt-1 ${paperState.cash > 0 ? "text-[var(--success)]" : "text-[var(--error)]"}`;
+      document.getElementById("ptDeposited").textContent = `Deposited: ${fmtUsd(paperState.deposited)} fake`;
+      document.getElementById("ptPendingAmt").textContent = fmtUsd(inPlay);
+      document.getElementById("ptPendingCnt").textContent = `${pendingSlips.length} open slip${pendingSlips.length === 1 ? "" : "s"}`;
+      document.getElementById("ptTotalVal").textContent = fmtUsd(totalVal);
+      document.getElementById("ptRecord").textContent = `Record: ${won}W – ${lost}L – ${pushed}P`;
+      document.getElementById("ptNetPL").textContent = fmtSignedUsd(netPL);
+      document.getElementById("ptNetPL").className = `text-2xl font-bold mt-1 ${netPL > 0 ? "text-[var(--success)]" : netPL < 0 ? "text-[var(--error)]" : ""}`;
+      document.getElementById("ptRoi").textContent = `ROI: ${stakedSettled > 0 ? `${netPL >= 0 ? "+" : ""}${((netPL / stakedSettled) * 100).toFixed(1)}%` : "—"} · Staked ${fmtUsd(paperState.slips.reduce((a,s)=>a+s.stake,0))}`;
+      document.getElementById("ptStatsFoot").innerHTML = `<span>Best Win: <strong class="text-[var(--success)]">${fmtSignedUsd(bestWin)}</strong></span><span>Settled: <strong>${settledSlips.length}</strong></span>`;
+      renderPaperEquityCurve();
+
+      // Top 2 Slip Recommender based on current fake cash
+      const mode = document.getElementById("ptSplitMode").value;
+      const top2 = latestSlipsCache.slice(0, 2);
+      const t2Grid = document.getElementById("ptTop2Grid");
+      const t2Act = document.getElementById("ptTop2Actions");
+      if (!top2.length) {
+        t2Grid.innerHTML = `<div class="col-span-full p-4 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">No matching slips from Builder yet. Adjust filters in <strong>1. Builder</strong> (e.g., Target Multiplier → Any Odds) to see your Top 2 recommendations here.</div>`;
+        t2Act.innerHTML = "";
+      } else {
+        const cash = paperState.cash;
+        let stake1 = 0, stake2 = 0;
+        if (top2.length === 1) {
+          stake1 = Math.round(cash * 100) / 100;
+        } else if (cash >= 0.50) {
+          if (mode === "60_40") { stake1 = Math.round(cash * 0.60 * 100) / 100; stake2 = Math.round((cash - stake1) * 100) / 100; }
+          else if (mode === "kelly") {
+            const w1 = Math.max(0.15, top2[0].qKelly || top2[0].pDamp);
+            const w2 = Math.max(0.10, top2[1].qKelly || top2[1].pDamp * 0.8);
+            stake1 = Math.round(cash * (w1 / (w1 + w2)) * 100) / 100;
+            stake2 = Math.round((cash - stake1) * 100) / 100;
+          } else {
+            stake1 = Math.floor((cash / 2) * 100) / 100;
+            stake2 = Math.round((cash - stake1) * 100) / 100;
+          }
+        }
+        const stakes = [stake1, stake2];
+        t2Grid.innerHTML = top2.map((s, idx) => {
+          const stk = stakes[idx];
+          const ret = stk * s.sgpDec;
+          return `<div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] ${idx === 0 ? "ring-1 ring-[var(--primary)]" : ""} space-y-2 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-sm">Top #${idx + 1} · ${s.sgpDec.toFixed(2)}× (${fmtAm(s.sgpAm)})</span>
+              <span class="px-2 py-0.5 rounded-full font-mono font-bold bg-[var(--card)] border border-[var(--border)] text-[var(--success)]">Bet ${fmtUsd(stk)}</span>
+            </div>
+            <div class="space-y-0.5">
+              ${s.combo.map(l => `<div class="flex justify-between gap-2"><span>• ${legTitle(l)}</span><span class="font-mono text-[var(--muted-foreground)]">${fmtAm(l.odds)}</span></div>`).join("")}
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--border)]">
+              <span class="text-[var(--muted-foreground)]">Hit <strong class="text-[var(--foreground)]">${(s.pDamp * 100).toFixed(1)}%</strong> · Pays <strong class="text-[var(--success)]">${fmtUsd(ret)}</strong></span>
+              <button data-pt-bet-top="${idx}" class="px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer ${stk < 0.25 ? "opacity-40" : ""}">Bet #${idx + 1} (${fmtUsd(stk)})</button>
+            </div>
+          </div>`;
+        }).join("");
+
+        const bothRet = top2.length === 2 ? (stake1 * top2[0].sgpDec + stake2 * top2[1].sgpDec) : (stake1 * top2[0].sgpDec);
+        const totalStk = top2.length === 2 ? stake1 + stake2 : stake1;
+        t2Act.innerHTML = `
+          <span class="text-[var(--muted-foreground)]">If both hit: <strong class="text-[var(--success)]">${fmtUsd(bothRet)}</strong> (${fmtSignedUsd(bothRet - totalStk)} profit)</span>
+          <button id="ptPlaceBothTop2Btn" class="px-3.5 py-1.5 rounded-lg bg-[var(--success)] text-[var(--primary-foreground)] font-bold cursor-pointer ${totalStk < 0.25 ? "opacity-40" : ""}">Place Top ${top2.length} Fake Bets (${fmtUsd(totalStk)})</button>
+        `;
+        t2Grid.querySelectorAll("[data-pt-bet-top]").forEach(btn => btn.onclick = () => {
+          const idx = Number(btn.dataset.ptBetTop);
+          const s = top2[idx];
+          const stk = stakes[idx];
+          const legs = s.combo.map(l => {
+            const e = latestEvalCache.get(l.id) || evaluateLeg(l, Number(document.getElementById("dampSlider").value));
+            return { id:l.id, title:legTitle(l), player:l.player, game:l.game, prop:l.prop, dir:l.dir, line:l.line, odds:l.odds, dampP:e.dampP, rawPredP:e.rawBlendP, modelTag:e.modelTag, cleanTotal:e.cleanTotal };
+          });
+          const res = placePaperBet(`Top #${idx + 1} Auto`, legs, stk, corrSlider, `paper_top${idx + 1}`);
+          document.getElementById("ptDraftMsg").textContent = res.msg;
+          renderAll();
+        });
+        document.getElementById("ptPlaceBothTop2Btn").onclick = () => {
+          let msgs = [];
+          top2.forEach((s, idx) => {
+            const stk = stakes[idx];
+            if (stk < 0.25) return;
+            const legs = s.combo.map(l => {
+              const e = latestEvalCache.get(l.id) || evaluateLeg(l, Number(document.getElementById("dampSlider").value));
+              return { id:l.id, title:legTitle(l), player:l.player, game:l.game, prop:l.prop, dir:l.dir, line:l.line, odds:l.odds, dampP:e.dampP, rawPredP:e.rawBlendP, modelTag:e.modelTag, cleanTotal:e.cleanTotal };
+            });
+            const res = placePaperBet(`Top #${idx + 1} Auto`, legs, stk, corrSlider, `paper_top${idx + 1}`);
+            msgs.push(res.ok ? `#${idx + 1} (${fmtUsd(stk)})` : res.msg);
+          });
+          document.getElementById("ptDraftMsg").textContent = `Placed: ${msgs.join(" + ")}`;
+          renderAll();
+        };
+      }
+
+      // Populate Slate dropdown for Quick $5 Slip Maker
+      const dampFactor = Number(document.getElementById("dampSlider").value);
+      const selEl = document.getElementById("ptLegSelect");
+      const activeForDraft = appState.legs.filter(l => l.on && l.status === "ACTIVE" && l.prop !== "team_spread");
+      selEl.innerHTML = activeForDraft.map(l => {
+        const e = evaluateLeg(l, dampFactor);
+        return `<option value="${l.id}">${legTitle(l)} (${fmtAm(l.odds)} · ${(e.dampP * 100).toFixed(0)}% · ${l.game})</option>`;
+      }).join("");
+
+      // Draft preview
+      document.getElementById("ptDraftCount").textContent = `${paperDraftLegs.length} leg${paperDraftLegs.length === 1 ? "" : "s"} selected`;
+      const draftEl = document.getElementById("ptDraftLegs");
+      draftEl.innerHTML = paperDraftLegs.length ? paperDraftLegs.map((l, i) => `
+        <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span><strong>${l.title || legTitle(l)}</strong> <span class="text-[var(--muted-foreground)]">${fmtAm(l.odds)} · ${l.game}</span></span>
+          <button data-pt-drem="${i}" class="px-1.5 py-0.5 rounded border border-[var(--border)] hover:border-[var(--error)] text-[var(--error)] cursor-pointer">×</button>
+        </div>
+      `).join("") : `<div class="p-3 rounded-lg bg-[var(--background)] border border-dashed border-[var(--border)] text-xs text-[var(--muted-foreground)]">Select legs above (or click <strong>Send to $5 Tracker</strong> on any Builder slip) to build your custom ticket.</div>`;
+      draftEl.querySelectorAll("[data-pt-drem]").forEach(btn => btn.onclick = () => {
+        paperDraftLegs.splice(Number(btn.dataset.ptDrem), 1);
+        renderPaperTracker();
+      });
+
+      const stakeIn = Number(document.getElementById("ptStakeInput").value) || 0;
+      const sumEl = document.getElementById("ptDraftSummary");
+      const placeBtn = document.getElementById("ptPlaceDraftBtn");
+      placeBtn.textContent = `Place ${fmtUsd(stakeIn)} Fake Bet`;
+      if (paperDraftLegs.length) {
+        const dm = computeSlipMath(paperDraftLegs, corrSlider);
+        const pay = stakeIn * dm.sgpDec;
+        sumEl.innerHTML = `
+          <div class="flex justify-between"><span>Multiplier:</span><strong class="text-[var(--foreground)] font-mono">${dm.sgpDec.toFixed(2)}× (${fmtAm(dm.sgpAm)})</strong></div>
+          <div class="flex justify-between"><span>Corr Haircut:</span><span class="font-mono">${dm.corrUsed.toFixed(2)}×</span></div>
+          <div class="flex justify-between"><span>Est. Hit Prob:</span><strong class="font-mono ${dm.pDamp >= 0.45 ? "text-[var(--success)]" : "text-[var(--warning)]"}">${(dm.pDamp * 100).toFixed(1)}%</strong></div>
+          <div class="flex justify-between"><span>To Return:</span><strong class="text-[var(--success)] font-mono">${fmtUsd(pay)} (${fmtSignedUsd(pay - stakeIn)})</strong></div>
+        `;
+      } else {
+        sumEl.innerHTML = "Add 1+ legs to preview payout.";
+      }
+
+      // Tracked Slips Ledger
+      const filteredSlips = paperState.slips.filter(s => paperFilter === "ALL" || s.status === paperFilter);
+      const ledEl = document.getElementById("ptLedgerList");
+      ledEl.innerHTML = filteredSlips.length ? filteredSlips.map(s => {
+        const stCls = s.status === "WON" ? "text-[var(--success)] border-[var(--success)]" : s.status === "LOST" ? "text-[var(--error)] border-[var(--error)]" : s.status === "PENDING" ? "text-[var(--warning)] border-[var(--warning)]" : "text-[var(--muted-foreground)] border-[var(--border)]";
+        const plTxt = s.status === "PENDING" ? `To pay ${fmtUsd(s.potentialPayout)}` : `${fmtSignedUsd(s.profit)} (ret ${fmtUsd(s.returned)})`;
+        return `<div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full border font-bold ${stCls}">${s.status}</span>
+              <span class="font-bold text-sm">${s.label}</span>
+              <span class="font-mono text-[var(--muted-foreground)]">${s.date} · ${fmtUsd(s.stake)} @ ${s.mult.toFixed(2)}× (${fmtAm(s.amOdds)})</span>
+            </div>
+            <span class="font-mono font-bold ${s.status === "WON" ? "text-[var(--success)]" : s.status === "LOST" ? "text-[var(--error)]" : "text-[var(--foreground)]"}">${plTxt}</span>
+          </div>
+          <div class="space-y-1 pl-1 border-l-2 border-[var(--border)]">
+            ${s.legs.map((lg, li) => `
+              <div class="flex flex-wrap items-center justify-between gap-2 pl-2">
+                <span>${lg.title} <span class="text-[var(--muted-foreground)]">${fmtAm(lg.odds)} · ${lg.game}</span></span>
+                <div class="flex gap-1">
+                  <button data-pt-lg="${s.id}|${li}|HIT" class="px-1.5 py-0.5 rounded border cursor-pointer ${lg.legResult === "HIT" ? "bg-[var(--success)] text-[var(--primary-foreground)] border-[var(--success)] font-bold" : "bg-[var(--card)] border-[var(--border)]"}">W</button>
+                  <button data-pt-lg="${s.id}|${li}|MISS" class="px-1.5 py-0.5 rounded border cursor-pointer ${lg.legResult === "MISS" ? "bg-[var(--error)] text-[var(--primary-foreground)] border-[var(--error)] font-bold" : "bg-[var(--card)] border-[var(--border)]"}">L</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--border)]">
+            <div class="flex flex-wrap gap-1.5">
+              <button data-pt-settle="${s.id}|WON" class="px-2.5 py-1 rounded border border-[var(--success)] text-[var(--success)] hover:bg-[var(--success)] hover:text-[var(--primary-foreground)] font-semibold cursor-pointer">Mark WON</button>
+              <button data-pt-settle="${s.id}|LOST" class="px-2.5 py-1 rounded border border-[var(--error)] text-[var(--error)] hover:bg-[var(--error)] hover:text-[var(--primary-foreground)] font-semibold cursor-pointer">Mark LOST</button>
+              <button data-pt-settle="${s.id}|PUSH" class="px-2 py-1 rounded border border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--warning)] cursor-pointer">Push</button>
+              <button data-pt-settle="${s.id}|VOID" class="px-2 py-1 rounded border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">Void</button>
+            </div>
+            <button data-pt-del="${s.id}" class="text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">Delete</button>
+          </div>
+        </div>`;
+      }).join("") : `<div class="p-6 text-center text-xs text-[var(--muted-foreground)]">No tracked fake-money slips yet. Click <strong>Place Top 2 Fake Bets</strong> above or build your own $5 parlay!</div>`;
+
+      ledEl.querySelectorAll("[data-pt-settle]").forEach(btn => btn.onclick = () => {
+        const [sid, st] = btn.dataset.ptSettle.split("|");
+        settlePaperSlip(sid, st);
+      });
+      ledEl.querySelectorAll("[data-pt-lg]").forEach(btn => btn.onclick = () => {
+        const [sid, li, res] = btn.dataset.ptLg.split("|");
+        const s = paperState.slips.find(x => x.id === sid);
+        if (!s || !s.legs[Number(li)]) return;
+        s.legs[Number(li)].legResult = res;
+        syncLegGradeToLearning(s.date, s.legs[Number(li)], res);
+        savePaperState();
+        saveLearnHistory();
+        renderAll();
+      });
+      ledEl.querySelectorAll("[data-pt-del]").forEach(btn => btn.onclick = () => {
+        const s = paperState.slips.find(x => x.id === btn.dataset.ptDel);
+        if (s && s.status === "PENDING") {
+          paperState.cash = Math.round((paperState.cash + s.stake) * 100) / 100;
+        }
+        paperState.slips = paperState.slips.filter(x => x.id !== btn.dataset.ptDel);
+        savePaperState();
+        renderAll();
+      });
+    }
+
     function renderAll() {
       recomputeLearnModel();
       document.getElementById("slateCountTab").textContent = appState.legs.length;
@@ -1243,6 +1804,7 @@
       }
       document.getElementById("slateMeta").textContent = appState.meta || "Custom Slate";
       renderBuilder();
+      renderPaperTracker();
       renderSlateTable();
       renderInspector();
       renderRepos();
@@ -1463,6 +2025,7 @@
                 ${customSlipOrigDec ? `<span class="text-xs font-mono text-[var(--muted-foreground)]">vs orig ${customSlipOrigDec.toFixed(2)}×</span>` : ""}
               </div>
               <div class="flex gap-1.5">
+                <button id="sendCustomToTrackerBtn" class="px-3 py-1 rounded-lg text-xs font-bold bg-[var(--success)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">Send to $5 Tracker</button>
                 <button id="logCustomSlipBtn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-[var(--warning)] text-[var(--warning)] cursor-pointer">Log Slip</button>
                 <button id="copyCustomSlipBtn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">Copy Slip</button>
                 <button id="clearCustomSlipBtn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">Clear</button>
@@ -1493,6 +2056,9 @@
               }).join("")}
             </div>
           `;
+          document.getElementById("sendCustomToTrackerBtn").onclick = () => {
+            sendSlipToTracker(cLegs, allEval, `Custom Swapped (${cLegs.length}L)`, 5.00);
+          };
           document.getElementById("logCustomSlipBtn").onclick = e => {
             const added = logSlipToMemory(cLegs, allEval, "custom_slip");
             e.target.textContent = added ? `Logged +${added}` : "Already Logged";
@@ -1692,10 +2258,14 @@
         slips.push({ combo, rawDec, sgpDec, sgpAm: decToAm(sgpDec), corrUsed, pBlend, pDamp, ev, qKelly, score });
       }
       slips.sort((a, b) => b.score - a.score);
+      latestSlipsCache = slips;
+      latestEvalCache = evalMap;
       document.getElementById("kpiSlips").textContent = slips.length;
 
       const cont = document.getElementById("slipsContainer");
       if (!slips.length) {
+        latestSlipsCache = [];
+        latestEvalCache = evalMap;
         document.getElementById("kpiTopProb").textContent = "—";
         document.getElementById("kpiTopProbSub").textContent = "Widen multiplier or direction";
         document.getElementById("kpiTopPay").textContent = "—";
@@ -1728,7 +2298,8 @@
                 <span class="text-lg font-bold">${s.sgpDec.toFixed(2)}×</span>
                 <span class="text-xs font-mono text-[var(--muted-foreground)]">(${fmtAm(s.sgpAm)} · raw ${s.rawDec.toFixed(2)}× · corr ${s.corrUsed.toFixed(2)}×)</span>
               </div>
-              <div class="flex gap-1.5">
+              <div class="flex flex-wrap gap-1.5">
+                <button class="track-paper-btn px-3 py-1 rounded-lg text-xs font-bold bg-[var(--success)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer" data-paper-idx="${idx}">Send to $5 Tracker</button>
                 <button class="log-slip-btn px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-[var(--warning)] text-[var(--warning)] cursor-pointer" data-log-idx="${idx}">Log Slip</button>
                 <button class="copy-slip-btn px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer" data-copy="${encodeURIComponent(copyTxt)}">Copy Slip</button>
               </div>
@@ -1765,6 +2336,14 @@
         `;
       }).join("");
 
+      cont.querySelectorAll(".track-paper-btn").forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.paperIdx);
+          const s = slips[i];
+          if (!s) return;
+          sendSlipToTracker(s.combo, evalMap, `Builder Slip #${i + 1}`, Math.min(5, Math.max(0.5, paperState.cash || 5)));
+        };
+      });
       cont.querySelectorAll(".log-slip-btn").forEach(btn => {
         btn.onclick = () => {
           const s = slips[Number(btn.dataset.logIdx)];
@@ -2066,6 +2645,86 @@
       saveLearnHistory();
       renderAll();
     };
+
+    // $5 Paper Tracker Events
+    document.getElementById("ptSplitMode").onchange = renderPaperTracker;
+    document.getElementById("ptStakeInput").oninput = renderPaperTracker;
+    document.querySelectorAll("[data-ptstake]").forEach(btn => btn.onclick = () => {
+      document.getElementById("ptStakeInput").value = Number(btn.dataset.ptstake).toFixed(2);
+      renderPaperTracker();
+    });
+    document.getElementById("ptAddSlateLegBtn").onclick = () => {
+      const id = document.getElementById("ptLegSelect").value;
+      const l = appState.legs.find(x => x.id === id);
+      if (!l || paperDraftLegs.some(d => d.id === l.id)) return;
+      const e = evaluateLeg(l, Number(document.getElementById("dampSlider").value));
+      paperDraftLegs.push({ id:l.id, title:legTitle(l), player:l.player, game:l.game, prop:l.prop, dir:l.dir, line:l.line, odds:l.odds, dampP:e.dampP, rawPredP:e.rawBlendP, modelTag:e.modelTag, cleanTotal:e.cleanTotal });
+      document.getElementById("ptDraftMsg").textContent = "";
+      renderPaperTracker();
+    };
+    document.getElementById("ptAddCustomLegBtn").onclick = () => {
+      const title = document.getElementById("ptCustomName").value.trim();
+      const game = document.getElementById("ptCustomGame").value.trim() || "Custom";
+      const odds = Number(document.getElementById("ptCustomOdds").value);
+      if (!title || !odds || Number.isNaN(odds)) return;
+      paperDraftLegs.push({ id:"c_" + Date.now(), title, player:title, game, prop:"custom", dir:"OVER", line:0, odds, dampP:1/amToDec(odds), rawPredP:1/amToDec(odds), isCustom:true });
+      document.getElementById("ptCustomName").value = "";
+      document.getElementById("ptCustomOdds").value = "";
+      renderPaperTracker();
+    };
+    document.getElementById("ptPlaceDraftBtn").onclick = () => {
+      const stake = Number(document.getElementById("ptStakeInput").value) || 0;
+      const label = document.getElementById("ptTicketLabel").value.trim() || `Custom $${stake.toFixed(0)} (${paperDraftLegs.length}L)`;
+      const res = placePaperBet(label, paperDraftLegs, stake, Number(document.getElementById("corrSlider").value), "custom_paper");
+      document.getElementById("ptDraftMsg").textContent = res.msg;
+      if (res.ok) { paperDraftLegs = []; document.getElementById("ptTicketLabel").value = ""; }
+      renderAll();
+    };
+    document.getElementById("ptClearDraftBtn").onclick = () => { paperDraftLegs = []; document.getElementById("ptDraftMsg").textContent = ""; renderPaperTracker(); };
+    document.getElementById("paperReload5Btn").onclick = () => {
+      paperState.deposited = Math.round((paperState.deposited + 5) * 100) / 100;
+      paperState.cash = Math.round((paperState.cash + 5) * 100) / 100;
+      savePaperState();
+      document.getElementById("ptDraftMsg").textContent = "Added $5.00 fake cash!";
+      renderAll();
+    };
+    document.getElementById("resetPaperBtn").onclick = () => {
+      paperState = { startBankroll: PAPER_START_BAL, deposited: PAPER_START_BAL, cash: PAPER_START_BAL, slips: [] };
+      paperDraftLegs = [];
+      savePaperState();
+      document.getElementById("ptDraftMsg").textContent = "Wallet reset to $5.00 fake cash.";
+      renderAll();
+    };
+    document.getElementById("exportPaperBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(paperState, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `paper-tracker-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    };
+    document.getElementById("importPaperInput").onchange = e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (parsed && typeof parsed.cash === "number" && Array.isArray(parsed.slips)) {
+            paperState = parsed; savePaperState(); renderAll();
+          }
+        } catch (_) {}
+      };
+      reader.readAsText(file);
+    };
+    document.querySelectorAll(".ptfilter-btn").forEach(btn => btn.onclick = () => {
+      paperFilter = btn.dataset.ptfilter;
+      document.querySelectorAll(".ptfilter-btn").forEach(b => {
+        b.className = b.dataset.ptfilter === paperFilter
+          ? "ptfilter-btn px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer"
+          : "ptfilter-btn px-2.5 py-1 rounded bg-[var(--background)] border border-[var(--border)] cursor-pointer";
+      });
+      renderPaperTracker();
+    });
     document.getElementById("pfPropsOnly").onclick = () => {
       selectedProps = new Set(PLAYER_PROP_SET);
       renderAll();

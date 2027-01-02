@@ -74,7 +74,7 @@
           <span id="sideWalletPL" class="font-mono font-semibold text-[var(--muted-foreground)]">$0.00</span>
         </div>
         <div id="sideWalletBal" class="text-2xl font-bold font-mono tabular-nums text-[var(--success)]">$5.00</div>
-        <div class="text-xs text-[var(--muted-foreground)]" id="sideGameBadge">5 games tonight · 7:30–9:30p ET</div>
+        <div class="text-xs text-[var(--muted-foreground)]" id="sideGameBadge">10 games tomorrow · 1:00–10:00p ET</div>
       </div>
 
       <!-- Primary Navigation (5 Clean Pages) -->
@@ -117,30 +117,27 @@
       <section id="page-picks" class="page-panel space-y-5">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Tonight's Best NBA Slips</h1>
-            <p id="picksSubtitle" class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">5 upcoming games (7:30–9:30 PM ET) · Spurs game removed (already started) · No spreads</p>
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Tomorrow's Best NBA Slips</h1>
+            <p id="picksSubtitle" class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">Saturday, Jan 2, 2027 · All 10 games (1:00–10:00 PM ET) · No spreads</p>
           </div>
           <div class="flex items-center gap-2">
             <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--card)] border border-[var(--border)] text-[var(--success)]" id="autoTuneBadge">Auto-Tuned · Learning ON</span>
           </div>
         </div>
 
-        <!-- Simple 3-Control Search Card (Zero confusing sliders!) -->
+        <!-- Simple 3-Control Search Card (ONLY ONE slider: Amount of Legs) -->
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-4">
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
             <div>
               <label for="wagerInput" class="block text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wide mb-1.5">Bet Amount ($)</label>
               <input id="wagerInput" type="number" min="1" step="0.5" value="5" class="w-full px-3 py-2 rounded-xl text-sm font-mono bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
             </div>
             <div>
-              <label for="legCount" class="block text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wide mb-1.5">How Many Legs</label>
-              <select id="legCount" class="w-full px-3 py-2 rounded-xl text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
-                <option value="2">2 Legs</option>
-                <option value="3" selected>3 Legs</option>
-                <option value="4">4 Legs</option>
-                <option value="5">5 Legs</option>
-                <option value="6">6 Legs</option>
-              </select>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="legCount" class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">Amount of Legs</label>
+                <span id="legCountLabel" class="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-[var(--background)] border border-[var(--border)] text-[var(--primary)]">3 Legs</span>
+              </div>
+              <input id="legCount" type="range" min="2" max="10" step="1" value="3" class="w-full accent-[var(--primary)] cursor-pointer h-9" />
             </div>
             <div>
               <label for="payoutPreset" class="block text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wide mb-1.5">Payout Goal</label>
@@ -439,7 +436,8 @@
             <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">Filter by game, edit any FanDuel line inline, expand recent game bars, or add a new player leg.</p>
           </div>
           <select id="presetSelect" class="px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">
-            <option value="nba_nyd_pregame_2027_01_01">Tonight: 5 Upcoming Games (Jan 1, 2027)</option>
+            <option value="nba_sat_jan2_2027">Tomorrow: All 10 Games (Sat, Jan 2, 2027)</option>
+            <option value="nba_nyd_pregame_2027_01_01">Archive: Jan 1, 2027 (5 Games)</option>
             <option value="nba_nye_all_2026_12_31">Archive: Dec 31, 2026 (9 Games)</option>
             <option value="mem_lac_2026_12_26">Archive: MEM @ LAC (Dec 26)</option>
             <option value="custom">Custom / Live Synced Slate</option>
@@ -702,16 +700,111 @@
       { id:"m3", on:true, player:"Cam Spencer", game:"MEM @ LAC", prop:"assists", dir:"OVER", line:5, odds:-260, status:"ACTIVE", season:6.1, logs:[6,11,3,7,7,11], margins:[6,7,27,9,12,37], note:"7.2 clean AST." }
     ];
 
+    // =========================================================================
+    // TOMORROW'S 10-GAME PRE-GAME SLATE (Saturday, Jan 2, 2027 — No Spreads)
+    // =========================================================================
+    const NBA_SAT_JAN2 = [
+      // 1. Cavaliers @ Hornets (1:00 PM ET) — Dec 31: Mitchell 42p/9a/2s, Mobley 21p/10r/4a/3b/2s; Jarrett Allen Q
+      { id:"s1_mt1", on:true, player:"Donovan Mitchell", game:"CLE @ CHA (1:00p)", prop:"threes", dir:"OVER", line:2, odds:-240, status:"ACTIVE", season:2.7, logs:[1,3,2,5,2,2,2], margins:[], note:"6/7 Dec (42/9/2s Dec 31!). Est. FD alt." },
+      { id:"s1_ms1", on:true, player:"Donovan Mitchell", game:"CLE @ CHA (1:00p)", prop:"steals", dir:"OVER", line:1, odds:-215, status:"ACTIVE", season:1.6, logs:[1,1,1,3,0,4,2,2], margins:[], note:"7/8 Dec–Jan (2 STL Dec 31!). Est. FD alt." },
+      { id:"s1_mp1", on:true, player:"Donovan Mitchell", game:"CLE @ CHA (1:00p)", prop:"points", dir:"OVER", line:22, odds:-250, status:"ACTIVE", season:26.5, logs:[42], margins:[12], note:"42p Dec 31 vs LAC (small sample logged) · Est. FD alt." },
+      { id:"s1_mb1", on:true, player:"Evan Mobley", game:"CLE @ CHA (1:00p)", prop:"blocks", dir:"OVER", line:1, odds:-155, status:"ACTIVE", season:1.0, logs:[0,0,1,0,1,1,0,1,3], margins:[], note:"5/9 Dec–Jan (3 BLK Dec 31!). Est. FD line." },
+      { id:"s1_mtr1", on:true, player:"Evan Mobley", game:"CLE @ CHA (1:00p)", prop:"threes", dir:"OVER", line:1, odds:-150, status:"ACTIVE", season:1.5, logs:[0,4,2,0,3,2,1,0], margins:[], note:"5/8 Dec (streaky) · Est. FD line." },
+      { id:"s1_mdd1", on:true, player:"Evan Mobley", game:"CLE @ CHA (1:00p)", prop:"double_double", dir:"OVER", line:1, odds:-130, status:"ACTIVE", season:0.55, logs:[1], margins:[12], note:"21/10 Dec 31 · Verify live FD." },
+      { id:"s1_gtd1", on:true, player:"Jarrett Allen", game:"CLE @ CHA (1:00p)", prop:"blocks", dir:"OVER", line:1, odds:-165, status:"GTD", season:1.2, logs:[1,1,1,1,0,1], margins:[], note:"Questionable (Right Knee Mgmt) — Jan 2 report." },
+
+      // 2. Knicks @ Nuggets (5:00 PM ET) — Dec 31: Brunson 24/6/1 3PM, KAT 24/20/3/2s/2b/1 3PM, Jokic 19/10/3/2s/0 3PM
+      { id:"s2_bt1", on:true, player:"Jalen Brunson", game:"NYK @ DEN (5:00p)", prop:"threes", dir:"OVER", line:1, odds:-440, status:"ACTIVE", season:1.5, logs:[1,1,2,2,1,1,2,1,3,1,1,1], margins:[], note:"12/12 Dec–Jan! (1/5 Dec 31) · Est. FD alt." },
+      { id:"s2_bp1", on:true, player:"Jalen Brunson", game:"NYK @ DEN (5:00p)", prop:"points", dir:"OVER", line:20, odds:-280, status:"ACTIVE", season:25.7, logs:[32,24], margins:[2,19], note:"2/2 logged (32 Dec 25, 24 Dec 31) · Est. FD alt." },
+      { id:"s2_bs1", on:true, player:"Jalen Brunson", game:"NYK @ DEN (5:00p)", prop:"steals", dir:"OVER", line:1, odds:110, status:"ACTIVE", season:0.7, logs:[2,0,1,0,0,0,2,2,1,0,0,0], margins:[], note:"5/12 Dec–Jan · Est. FD line." },
+      { id:"s2_kr1", on:true, player:"Karl-Anthony Towns", game:"NYK @ DEN (5:00p)", prop:"rebounds", dir:"OVER", line:10, odds:-295, status:"ACTIVE", season:13.7, logs:[13,10,15,13,11,15,19,15,11,20], margins:[], note:"10/10 Dec–Jan! (20 REB Dec 31!) · Est. FD alt." },
+      { id:"s2_kt1", on:true, player:"Karl-Anthony Towns", game:"NYK @ DEN (5:00p)", prop:"threes", dir:"OVER", line:1, odds:-195, status:"ACTIVE", season:1.3, logs:[1,3,0,0,1,2,1], margins:[], note:"5/7 Dec–Jan (1 3PM Dec 31) · Est. FD line." },
+      { id:"s2_kdd1", on:true, player:"Karl-Anthony Towns", game:"NYK @ DEN (5:00p)", prop:"double_double", dir:"OVER", line:1, odds:-265, status:"ACTIVE", season:0.76, logs:[], margins:[], fixedProb:0.76, note:"24/20 Dec 31 (10/10 10+ REB) · Est. FD." },
+      { id:"s2_ja1", on:true, player:"Nikola Jokić", game:"NYK @ DEN (5:00p)", prop:"assists", dir:"OVER", line:6, odds:-390, status:"ACTIVE", season:8.7, logs:[11,10,7,10,6,9,7,12,10,12,2,14,3], margins:[16,13,25,14,9,7,8,38,22,23,12,10,9], note:"11/13 Dec–Jan (3 AST foul trouble Dec 31) · Est. FD alt." },
+      { id:"s2_jr1", on:true, player:"Nikola Jokić", game:"NYK @ DEN (5:00p)", prop:"rebounds", dir:"UNDER", line:10.5, odds:-110, status:"ACTIVE", season:8.2, logs:[13,13,4,5,5,11,4,8,6,7,7,10], margins:[16,13,25,14,9,7,8,38,22,23,12,9], note:"9/12 under 10.5 (10 REB Dec 31)!" },
+      { id:"s2_jt1", on:true, player:"Nikola Jokić", game:"NYK @ DEN (5:00p)", prop:"threes", dir:"OVER", line:1, odds:-195, status:"ACTIVE", season:1.4, logs:[1,4,0,2,0], margins:[], note:"3/5 Dec–Jan (0/1 Dec 31) · Est. FD alt." },
+      { id:"s2_jto1", on:true, player:"Nikola Jokić", game:"NYK @ DEN (5:00p)", prop:"turnovers", dir:"OVER", line:2.5, odds:-195, status:"ACTIVE", season:4.2, logs:[0,4,5,5], margins:[], note:"3/4 logged Dec (avg 4.2 TOV) · Est. FD." },
+      { id:"s2_jpra1", on:true, player:"Nikola Jokić", game:"NYK @ DEN (5:00p)", prop:"pts_rebs_asts", dir:"OVER", line:39.5, odds:-125, status:"ACTIVE", season:38.2, logs:[43,41,50,29,32], margins:[], note:"3/5 logged (32 foul trouble Dec 31) · Est. FD." },
+      { id:"s2_jpa1", on:true, player:"Nikola Jokić", game:"NYK @ DEN (5:00p)", prop:"pts_asts", dir:"OVER", line:30.5, odds:-130, status:"ACTIVE", season:29.6, logs:[36,34,36,25,22], margins:[], note:"3/5 logged (22 foul trouble Dec 31) · Est. FD." },
+      { id:"s2_jra1", on:true, player:"Nikola Jokić", game:"NYK @ DEN (5:00p)", prop:"rebs_asts", dir:"OVER", line:15.5, odds:-120, status:"ACTIVE", season:16.5, logs:[19,9,28,11,13], margins:[], note:"2/5 logged (volatile) · Est. FD." },
+      { id:"s2_jtd1", on:true, player:"Nikola Jokić", game:"NYK @ DEN (5:00p)", prop:"triple_double", dir:"OVER", line:1, odds:220, status:"ACTIVE", season:0.32, logs:[], margins:[], fixedProb:0.32, note:"Longshot TD · Est. FD line." },
+
+      // 3. Timberwolves @ Pacers (7:00 PM ET) — Anthony Edwards OUT (Knee)
+      { id:"s3_gr1", on:true, player:"Rudy Gobert", game:"MIN @ IND (7:00p)", prop:"rebounds", dir:"OVER", line:10, odds:-190, status:"ACTIVE", season:10.4, logs:[10,14,18], margins:[8,6,8], note:"3/3 logged Dec (10.4 RPG) · Est. FD alt." },
+      { id:"s3_gb1", on:true, player:"Rudy Gobert", game:"MIN @ IND (7:00p)", prop:"blocks", dir:"OVER", line:1, odds:-145, status:"ACTIVE", season:1.0, logs:[0,0,2,0,1,3,3,1,0,0], margins:[], note:"5/10 Dec (volatile) · Est. FD." },
+      { id:"s3_out1", on:true, player:"Anthony Edwards", game:"MIN @ IND (7:00p)", prop:"points", dir:"OVER", line:24.5, odds:-115, status:"OUT", season:26.0, logs:[], margins:[], fixedProb:0, note:"OUT (Knee) — Jan 2 injury report." },
+
+      // 4. Heat @ Pelicans (7:00 PM ET) — Giannis (MIA), Bam (MIA)
+      { id:"s4_gb1", on:true, player:"Giannis Antetokounmpo", game:"MIA @ NOP (7:00p)", prop:"blocks", dir:"OVER", line:1, odds:-225, status:"ACTIVE", season:1.7, logs:[0,2,2,1,1,2,1,6,1,3,1,1], margins:[], note:"11/12 Dec · Est. FD alt." },
+      { id:"s4_gr1", on:true, player:"Giannis Antetokounmpo", game:"MIA @ NOP (7:00p)", prop:"rebounds", dir:"OVER", line:9, odds:-260, status:"ACTIVE", season:11.1, logs:[9,13,4,17,13,20,14,10,9,9,7,10,9], margins:[], note:"10/13 Dec · Est. FD alt." },
+      { id:"s4_ga1", on:true, player:"Giannis Antetokounmpo", game:"MIA @ NOP (7:00p)", prop:"assists", dir:"OVER", line:3, odds:-280, status:"ACTIVE", season:4.9, logs:[5,3,7,7,10,3,6,6,4,2,1,5], margins:[], note:"10/12 Dec · Est. FD alt." },
+      { id:"s4_gto1", on:true, player:"Giannis Antetokounmpo", game:"MIA @ NOP (7:00p)", prop:"turnovers", dir:"OVER", line:2, odds:-240, status:"ACTIVE", season:3.2, logs:[4,2,6,4,1,3,3,3,2,1,3,5], margins:[], note:"10/12 Dec >= 2 TOV · Est. FD alt." },
+      { id:"s4_gpr1", on:true, player:"Giannis Antetokounmpo", game:"MIA @ NOP (7:00p)", prop:"pts_rebs", dir:"OVER", line:32.5, odds:-155, status:"ACTIVE", season:35.1, logs:[42,25,40,41,32,44,43,33,37,28,37,21], margins:[], note:"8/12 Dec · Est. FD line." },
+      { id:"s4_gdd1", on:true, player:"Giannis Antetokounmpo", game:"MIA @ NOP (7:00p)", prop:"double_double", dir:"OVER", line:1, odds:-165, status:"ACTIVE", season:0.58, logs:[1,0,1,1,1,1,1,0,0,0,1,0], margins:[], note:"7/12 Dec · Est. FD line." },
+      { id:"s4_bs1", on:true, player:"Bam Adebayo", game:"MIA @ NOP (7:00p)", prop:"steals", dir:"OVER", line:1, odds:-225, status:"ACTIVE", season:1.4, logs:[2,2,1,3,1,2,0,2,1,2,1,0], margins:[], note:"10/12 Dec · Est. FD alt." },
+      { id:"s4_bst1", on:true, player:"Bam Adebayo", game:"MIA @ NOP (7:00p)", prop:"blocks_steals", dir:"OVER", line:2, odds:-165, status:"ACTIVE", season:1.9, logs:[2,2,2,4,2,2,1,2,2,3,1,0], margins:[], note:"9/12 Dec Stocks · Est. FD." },
+      { id:"s4_bt1", on:true, player:"Bam Adebayo", game:"MIA @ NOP (7:00p)", prop:"threes", dir:"OVER", line:1, odds:-150, status:"ACTIVE", season:1.2, logs:[0,0,0,2,2,2,2,0,3,1,2,0], margins:[], note:"7/12 Dec (streaky) · Est. FD." },
+
+      // 5. Mavericks @ Hawks (7:30 PM ET) — DAL on B2B; Dyson Daniels elite steals
+      { id:"s5_ds1", on:true, player:"Dyson Daniels", game:"DAL @ ATL (7:30p)", prop:"steals", dir:"OVER", line:1, odds:-480, status:"ACTIVE", season:2.9, logs:[3,1,5,4,3,2,2], margins:[], note:"7/7 logged Dec (NBA steals leader ~2.9 SPG) · Est. FD alt." },
+      { id:"s5_ds2", on:true, player:"Dyson Daniels", game:"DAL @ ATL (7:30p)", prop:"steals", dir:"OVER", line:2, odds:-185, status:"ACTIVE", season:2.9, logs:[3,1,5,4,3,2,2], margins:[], note:"6/7 logged Dec · Est. FD line." },
+
+      // 6. Lakers @ Bulls (8:00 PM ET) — O/U 231.5! Dec 31: Luka 36p/11a/8r/5 3PM/1s!
+      { id:"s6_lt1", on:true, player:"Luka Dončić", game:"LAL @ CHI (8:00p)", prop:"threes", dir:"OVER", line:3, odds:-225, status:"ACTIVE", season:4.8, logs:[4,6,8,3,7,5], margins:[], note:"6/6 Dec–Jan (5/13 Dec 31, avg 5.5 3PM!) · Est. FD alt." },
+      { id:"s6_lpa1", on:true, player:"Luka Dončić", game:"LAL @ CHI (8:00p)", prop:"pts_asts", dir:"OVER", line:39.5, odds:-145, status:"ACTIVE", season:44.0, logs:[50,32,53,47,47], margins:[18,22,15,3,5], note:"4/5 Dec–Jan (47 Dec 31; 32 was 24m blowout) · Est. FD." },
+      { id:"s6_lpra1", on:true, player:"Luka Dončić", game:"LAL @ CHI (8:00p)", prop:"pts_rebs_asts", dir:"OVER", line:44.5, odds:-135, status:"ACTIVE", season:51.0, logs:[34,61,51,55], margins:[22,15,3,5], note:"3/4 Dec–Jan (55 Dec 31!) · Est. FD." },
+      { id:"s6_la1", on:true, player:"Luka Dončić", game:"LAL @ CHI (8:00p)", prop:"assists", dir:"OVER", line:6, odds:-280, status:"ACTIVE", season:8.2, logs:[10,8,11,5,11], margins:[18,22,15,3,5], note:"4/5 Dec–Jan (11 AST Dec 31!) · Est. FD alt." },
+      { id:"s6_lp1", on:true, player:"Luka Dončić", game:"LAL @ CHI (8:00p)", prop:"points", dir:"OVER", line:28, odds:-250, status:"ACTIVE", season:35.0, logs:[40,24,42,42,36], margins:[18,22,15,3,5], note:"4/5 Dec–Jan (24 in 24m blowout) · Est. FD alt." },
+      { id:"s6_lto1", on:true, player:"Luka Dončić", game:"LAL @ CHI (8:00p)", prop:"turnovers", dir:"OVER", line:2.5, odds:-175, status:"ACTIVE", season:4.0, logs:[1,6,5], margins:[18,15,3], note:"2/3 logged (high usage) · Est. FD." },
+      { id:"s6_tot1", on:true, player:"LAL @ CHI", game:"LAL @ CHI (8:00p)", prop:"game_total", dir:"OVER", line:231.5, odds:-110, status:"ACTIVE", season:0.52, logs:[], margins:[], fixedProb:0.52, note:"Reported O/U 231.5 (high-scoring clash)." },
+      { id:"s6_gtd1", on:true, player:"Walker Kessler", game:"LAL @ CHI (8:00p)", prop:"rebounds", dir:"OVER", line:8.5, odds:-115, status:"GTD", season:9.0, logs:[], margins:[], fixedProb:0.5, note:"Day-to-Day / Questionable (Illness)." },
+
+      // 7. Jazz @ Thunder (8:00 PM ET) — UTA on B2B; Dec 31: SGA 40 pts (14-16 FT)!
+      { id:"s7_sp1", on:true, player:"Shai Gilgeous-Alexander", game:"UTA @ OKC (8:00p)", prop:"points", dir:"OVER", line:25, odds:-340, status:"ACTIVE", season:32.3, logs:[27,20,34,20,40,40], margins:[12,8,10,10,12,5], note:"40 pts Dec 31 + 40 pts Dec 29! · Verify live FD." },
+      { id:"s7_sa1", on:true, player:"Shai Gilgeous-Alexander", game:"UTA @ OKC (8:00p)", prop:"assists", dir:"OVER", line:4, odds:-350, status:"ACTIVE", season:5.3, logs:[5,4,6,4,9], margins:[12,8,10,10,12], note:"5/5 logged Dec · Est. FD alt." },
+      { id:"s7_st1", on:true, player:"Shai Gilgeous-Alexander", game:"UTA @ OKC (8:00p)", prop:"threes", dir:"OVER", line:1.5, odds:-155, status:"ACTIVE", season:2.4, logs:[3,2,3], margins:[], note:"3/3 logged Dec · Est. FD line." },
+      { id:"s7_sto1", on:true, player:"Shai Gilgeous-Alexander", game:"UTA @ OKC (8:00p)", prop:"turnovers", dir:"UNDER", line:2.5, odds:-150, status:"ACTIVE", season:2.1, logs:[1,2], margins:[], note:"Low-TOV guard (1 & 2 logged) · Est. FD." },
+      { id:"s7_hb1", on:true, player:"Isaiah Hartenstein", game:"UTA @ OKC (8:00p)", prop:"blocks", dir:"OVER", line:1, odds:-195, status:"ACTIVE", season:1.5, logs:[1,2,2], margins:[], note:"3/3 logged Dec · Est. FD alt." },
+      { id:"s7_hr1", on:true, player:"Isaiah Hartenstein", game:"UTA @ OKC (8:00p)", prop:"rebounds", dir:"OVER", line:10, odds:-240, status:"ACTIVE", season:11.1, logs:[16,12,11], margins:[], note:"3/3 logged Dec · Est. FD alt." },
+      { id:"s7_hdd1", on:true, player:"Isaiah Hartenstein", game:"UTA @ OKC (8:00p)", prop:"double_double", dir:"OVER", line:1, odds:-205, status:"ACTIVE", season:0.75, logs:[1,1,1], margins:[], note:"3/3 logged Dec · Est. FD." },
+      { id:"s7_cs1", on:true, player:"Alex Caruso", game:"UTA @ OKC (8:00p)", prop:"steals", dir:"OVER", line:1.5, odds:-125, status:"ACTIVE", season:1.7, logs:[4,1], margins:[], note:"4 STL Dec 30 · Est. FD line." },
+      { id:"s7_mt1", on:true, player:"Lauri Markkanen", game:"UTA @ OKC (8:00p)", prop:"threes", dir:"OVER", line:3, odds:-195, status:"ACTIVE", season:3.6, logs:[0,4,3,3,3,7,3,6], margins:[], note:"7/8 Dec (UTA B2B) · Est. FD alt." },
+      { id:"s7_mr1", on:true, player:"Lauri Markkanen", game:"UTA @ OKC (8:00p)", prop:"rebounds", dir:"OVER", line:5, odds:-160, status:"ACTIVE", season:5.8, logs:[4,5,6,4,9,5,8,4], margins:[], note:"5/8 Dec (UTA B2B) · Est. FD." },
+
+      // 8. Nets @ Warriors (8:30 PM ET) — Podziemski 9/10 >= 4 REB; Curry GTD (knee)
+      { id:"s8_pr1", on:true, player:"Brandin Podziemski", game:"BKN @ GSW (8:30p)", prop:"rebounds", dir:"OVER", line:4, odds:-265, status:"ACTIVE", season:5.0, logs:[3,9,7,6,6,4,6,5,4,5], margins:[], note:"9/10 Dec (4.9 RPG!) · Est. FD alt." },
+      { id:"s8_pa1", on:true, player:"Brandin Podziemski", game:"BKN @ GSW (8:30p)", prop:"assists", dir:"OVER", line:3, odds:-215, status:"ACTIVE", season:3.9, logs:[5,1,7,6,5,4,4,3,11,1], margins:[], note:"8/10 Dec · Est. FD alt." },
+      { id:"s8_pp1", on:true, player:"Brandin Podziemski", game:"BKN @ GSW (8:30p)", prop:"points", dir:"OVER", line:12, odds:-240, status:"ACTIVE", season:19.2, logs:[21,12,23,24,4,26,14,15,29,24], margins:[], note:"9/10 Dec (19.2 PPG!) · Est. FD alt." },
+      { id:"s8_gtd1", on:true, player:"Stephen Curry", game:"BKN @ GSW (8:30p)", prop:"threes", dir:"OVER", line:3.5, odds:-125, status:"GTD", season:4.6, logs:[9,6], margins:[], note:"Check hyperextended right knee status before tip!" },
+
+      // 9. Kings @ Suns (9:00 PM ET) — Dec 31: Devin Booker 37p/9a!
+      { id:"s9_bt1", on:true, player:"Devin Booker", game:"SAC @ PHX (9:00p)", prop:"threes", dir:"OVER", line:1, odds:-460, status:"ACTIVE", season:2.6, logs:[3,3,1,1,1,4,2,6,1,3,2,4], margins:[], note:"12/12 logged Dec! · Est. FD alt." },
+      { id:"s9_bt2", on:true, player:"Devin Booker", game:"SAC @ PHX (9:00p)", prop:"threes", dir:"OVER", line:2, odds:-165, status:"ACTIVE", season:2.6, logs:[3,3,1,1,1,4,2,6,1,3,2,4], margins:[], note:"8/12 Dec · Est. FD line." },
+      { id:"s9_ba1", on:true, player:"Devin Booker", game:"SAC @ PHX (9:00p)", prop:"assists", dir:"OVER", line:3, odds:-310, status:"ACTIVE", season:4.7, logs:[4,4,5,7,3,2,4,6,5,7,1,4,9], margins:[], note:"11/13 Dec–Jan (9 AST Dec 31!) · Est. FD alt." },
+      { id:"s9_bp1", on:true, player:"Devin Booker", game:"SAC @ PHX (9:00p)", prop:"points", dir:"OVER", line:20, odds:-280, status:"ACTIVE", season:26.0, logs:[37], margins:[19], note:"37p Dec 31 (small sample logged) · Est. FD alt." },
+
+      // 10. Celtics @ Trail Blazers (10:00 PM ET) — BOS B2B; Tatum Rest GTD
+      { id:"s10_wt1", on:true, player:"Derrick White", game:"BOS @ POR (10:00p)", prop:"threes", dir:"OVER", line:2, odds:-225, status:"ACTIVE", season:2.4, logs:[2,1,3,3,3,3,2,2], margins:[], note:"7/8 Dec (BOS B2B) · Est. FD alt." },
+      { id:"s10_wa1", on:true, player:"Derrick White", game:"BOS @ POR (10:00p)", prop:"assists", dir:"OVER", line:4, odds:-225, status:"ACTIVE", season:5.8, logs:[2,6,7,5,9,4,5,8], margins:[], note:"7/8 Dec (BOS B2B) · Est. FD alt." },
+      { id:"s10_wb1", on:true, player:"Derrick White", game:"BOS @ POR (10:00p)", prop:"blocks", dir:"OVER", line:1, odds:-190, status:"ACTIVE", season:1.0, logs:[1,1,1,2,0,0,1,1], margins:[], note:"6/8 Dec (BOS B2B) · Est. FD." },
+      { id:"s10_ws1", on:true, player:"Derrick White", game:"BOS @ POR (10:00p)", prop:"steals", dir:"OVER", line:1, odds:-185, status:"ACTIVE", season:1.4, logs:[0,4,0,2,1,1,1,2], margins:[], note:"6/8 Dec (BOS B2B) · Est. FD alt." },
+      { id:"s10_gtd1", on:true, player:"Jayson Tatum", game:"BOS @ POR (10:00p)", prop:"threes", dir:"OVER", line:2, odds:-440, status:"GTD", season:4.2, logs:[2,2,5,2,4,7,4,5,7,4], margins:[], note:"Rest tag seen on Jan 2 B2B report — check pregame!" }
+    ];
+
     const PRESETS = {
+      nba_sat_jan2_2027: {
+        meta: "Tomorrow (Sat, Jan 2, 2027): All 10 Games · 14 Player Props · No Spreads",
+        legs: NBA_SAT_JAN2
+      },
       nba_nyd_pregame_2027_01_01: {
-        meta: "5 upcoming games (7:30–9:30 PM ET) · Spurs game removed (already started) · No spreads",
+        meta: "Archive (Jan 1, 2027): 5 Games (No SAS)",
         legs: NBA_PREGAME_JAN1
       },
       nba_nye_all_2026_12_31: { meta: "Archive (Dec 31, 2026) · Sample top anchors", legs: ARCHIVE_DEC31 },
       mem_lac_2026_12_26: { meta: "Archive (Dec 26, 2026) · MEM @ LAC", legs: ARCHIVE_DEC26 }
     };
 
-    const STORAGE_KEY = "nba_parlay_studio_v8_state";
+    const STORAGE_KEY = "nba_parlay_studio_v9_state";
     const MEMORY_KEY  = "nba_parlay_studio_memory_v1";
     const PAPER_KEY   = "nba_parlay_studio_paper_v1";
 
@@ -735,7 +828,7 @@
           if (p && Array.isArray(p.legs)) return p;
         }
       } catch (_) {}
-      return { preset:"nba_nyd_pregame_2027_01_01", meta:PRESETS.nba_nyd_pregame_2027_01_01.meta, legs:structuredClone(PRESETS.nba_nyd_pregame_2027_01_01.legs) };
+      return { preset:"nba_sat_jan2_2027", meta:PRESETS.nba_sat_jan2_2027.meta, legs:structuredClone(PRESETS.nba_sat_jan2_2027.legs) };
     }
     const saveApp = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (_) {} };
 
@@ -1142,6 +1235,7 @@
     function renderPicksPage() {
       const wager = Math.max(1, Number(document.getElementById("wagerInput").value) || 5);
       const k = Number(document.getElementById("legCount").value);
+      document.getElementById("legCountLabel").textContent = `${k} Legs`;
       const [minMult, maxMult] = document.getElementById("payoutPreset").value.split("-").map(Number);
 
       // Prop filter chips
@@ -1164,11 +1258,11 @@
       const allEval = new Map(appState.legs.map(l => [l.id, evaluateLeg(l)]));
       const evalMap = new Map(eligible.map(l => [l.id, allEval.get(l.id)]));
 
-      // Prop-balanced pool for fast diverse combo search
+      // Prop-balanced pool so 2..10 legs run instantaneously without freezing
       const ranked = [...eligible].sort((a, b) => evalMap.get(b.id).hitP - evalMap.get(a.id).hitP);
       let pool = ranked;
-      if (k >= 4 && ranked.length > 20) {
-        const picked = [], perProp = {}, cap = k >= 6 ? 2 : 3, maxP = k >= 6 ? 18 : 22;
+      if (k >= 4 && ranked.length > 16) {
+        const picked = [], perProp = {}, cap = k >= 6 ? 2 : 3, maxP = k >= 8 ? Math.max(k + 3, 14) : (k >= 6 ? 16 : 20);
         for (const l of ranked) {
           if (picked.length >= maxP) break;
           if ((perProp[l.prop] || 0) >= cap) continue;
@@ -1178,7 +1272,7 @@
         pool = picked.length >= k ? picked : ranked.slice(0, maxP);
       }
       const diverseOk = new Set(pool.map(l => l.prop)).size >= k;
-      const combos = pool.length >= k ? generateCombos(pool, k, diverseOk) : [];
+      const combos = pool.length >= k ? generateCombos(pool, k, diverseOk, k >= 8 ? 5000 : 9000) : [];
 
       const slips = [];
       for (const combo of combos) {
@@ -1806,7 +1900,7 @@
     };
     document.getElementById("exportJsonBtn").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(appState, null, 2)], { type:"application/json" })); a.download = "nba-slate.json"; a.click(); };
     document.getElementById("importJsonInput").onchange = e => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const p = JSON.parse(String(r.result)); if (Array.isArray(p.legs)) { swapState = null; customSlipIds = null; appState = { preset:"custom", meta:p.meta || f.name, legs:p.legs }; saveApp(); renderAll(); } } catch (_) {} }; r.readAsText(f); };
-    document.getElementById("clearStorageBtn").onclick = () => { localStorage.removeItem(STORAGE_KEY); swapState = null; customSlipIds = null; customSlipOrigDec = null; appState = { preset:"nba_nyd_pregame_2027_01_01", meta:PRESETS.nba_nyd_pregame_2027_01_01.meta, legs:structuredClone(PRESETS.nba_nyd_pregame_2027_01_01.legs) }; document.getElementById("presetSelect").value = "nba_nyd_pregame_2027_01_01"; renderAll(); };
+    document.getElementById("clearStorageBtn").onclick = () => { localStorage.removeItem(STORAGE_KEY); swapState = null; customSlipIds = null; customSlipOrigDec = null; appState = { preset:"nba_sat_jan2_2027", meta:PRESETS.nba_sat_jan2_2027.meta, legs:structuredClone(PRESETS.nba_sat_jan2_2027.legs) }; document.getElementById("presetSelect").value = "nba_sat_jan2_2027"; renderAll(); };
 
     // Live FanDuel-Only Sync (The Odds API — All 14 Props, NO spreads, pre-game filter!)
     const API_KEY_STORE = "parlay_studio_odds_api_key";
